@@ -1,0 +1,30 @@
+[project]
+name = "waylo"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "aiosmtplib>=5.1.3",
+    "alembic>=1.20.1",
+    "alembic-postgresql-enum>=1.11.1",
+    "authlib>=1.9.10",
+    "cloudinary>=1.47.0",
+    "email-validator>=2.4.0",
+    "faker>=40.63.0",
+    "fastapi[standard]>=0.165.0",
+    "joserfc>=1.8.0",
+    "opencv-python-headless>=5.1.0.95",
+    "pillow>=13.0.0",
+    "psycopg[binary]>=3.3.9",
+    "pwdlib[argon2]>=0.4.2",
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.3",
+    "pyjwt>=2.15.1",
+    "python-dotenv>=1.2.4",
+    "redis>=8.2.0",
+    "sentry-sdk>=3.0.1",
+    "sqlalchemy>=2.1.9",
+    "stripe>=17.1.0",
+    "zxing-cpp>=3.2.0.post1",
+]
