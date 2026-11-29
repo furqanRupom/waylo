@@ -1,4 +1,4 @@
-
+## Waylo
 
 **Backend Repository:** `waylo-api` | **Stack:** FastAPI + PostgreSQL + SQLAlchemy 2.x + Pydantic v2 + Alembic | **Market:** Bangladesh-focused multi-vendor retail marketplace
 
@@ -6,23 +6,23 @@
 
 ## Confirmed Decisions & Working Assumptions
 
-| Item | Decision | Source |
-| --- | --- | --- |
-| Product | Retail marketplace (pivoted from the transportation concept) | Confirmed |
-| Name | Waylo | Confirmed |
-| Business model | Multi-vendor marketplace: sellers list products and fulfil orders; Waylo operates the platform | Confirmed |
-| Initial market | Bangladesh | Confirmed |
-| Payment | Cash on Delivery (COD) only at launch; payment layer abstracted so online gateways (bKash, SSLCommerz, Stripe) can be added later | Confirmed |
-| Stack | Python 3.13+, FastAPI, SQLAlchemy 2.0, Pydantic v2, PostgreSQL, Alembic, uv, pytest + HTTPX, Docker, GitHub Actions, FastAPI Cloud | Confirmed |
-| Excluded from V1 | Redis, Celery, Kubernetes, microservices, PostGIS | Confirmed |
-| Product images | External image URLs or an inexpensive external image-storage service; no files stored on the app server | Confirmed |
-| Currency | Single currency (BDT); every money column paired with a `currency` column for future multi-currency | Assumption — confirm or override |
-| Localization | English API/messages at launch; Bangla later (no hardcoded user-facing strings in business logic) | Assumption — confirm or override |
-| Notifications | In-app notifications stored in PostgreSQL at V1; email/SMS added later behind an interface | Assumption — confirm or override |
-| Seller onboarding | Seller applies, Admin approves before the seller can publish listings | Assumption — confirm or override |
-| Multi-seller cart | One cart may contain items from several sellers; checkout splits it into one order per seller | Assumption — confirm or override |
-| Commission | Platform commission is modelled in the schema (per-category rate) but not settled or paid out at V1 | Assumption — confirm or override |
-| Delivery | Seller-managed delivery; Waylo tracks status only, no courier integration at V1 | Assumption — confirm or override |
+| Item              | Decision                                                                                                                           | Source                           |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| Product           | Retail marketplace (pivoted from the transportation concept)                                                                       | Confirmed                        |
+| Name              | Waylo                                                                                                                              | Confirmed                        |
+| Business model    | Multi-vendor marketplace: sellers list products and fulfil orders; Waylo operates the platform                                     | Confirmed                        |
+| Initial market    | Bangladesh                                                                                                                         | Confirmed                        |
+| Payment           | Cash on Delivery (COD) only at launch; payment layer abstracted so online gateways (bKash, SSLCommerz, Stripe) can be added later  | Confirmed                        |
+| Stack             | Python 3.13+, FastAPI, SQLAlchemy 2.0, Pydantic v2, PostgreSQL, Alembic, uv, pytest + HTTPX, Docker, GitHub Actions, FastAPI Cloud | Confirmed                        |
+| Excluded from V1  | Redis, Celery, Kubernetes, microservices, PostGIS                                                                                  | Confirmed                        |
+| Product images    | External image URLs or an inexpensive external image-storage service; no files stored on the app server                            | Confirmed                        |
+| Currency          | Single currency (BDT); every money column paired with a `currency` column for future multi-currency                                | Assumption — confirm or override |
+| Localization      | English API/messages at launch; Bangla later (no hardcoded user-facing strings in business logic)                                  | Assumption — confirm or override |
+| Notifications     | In-app notifications stored in PostgreSQL at V1; email/SMS added later behind an interface                                         | Assumption — confirm or override |
+| Seller onboarding | Seller applies, Admin approves before the seller can publish listings                                                              | Assumption — confirm or override |
+| Multi-seller cart | One cart may contain items from several sellers; checkout splits it into one order per seller                                      | Assumption — confirm or override |
+| Commission        | Platform commission is modelled in the schema (per-category rate) but not settled or paid out at V1                                | Assumption — confirm or override |
+| Delivery          | Seller-managed delivery; Waylo tracks status only, no courier integration at V1                                                    | Assumption — confirm or override |
 
 > These assumptions are load-bearing for schema and API design. Flag any that are wrong early — they are cheapest to change now.
 
@@ -40,20 +40,20 @@
 
 ## 1.2 Target Users
 
-| Segment | Description |
-| --- | --- |
-| Customers | Individuals buying everyday retail goods (electronics, fashion, home, grocery-style items) |
+| Segment                    | Description                                                                                            |
+| -------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Customers                  | Individuals buying everyday retail goods (electronics, fashion, home, grocery-style items)             |
 | Small and mid-size sellers | Local businesses and individuals selling through the platform instead of building their own storefront |
-| Platform operators | Admin staff who approve sellers, moderate content, and monitor health |
+| Platform operators         | Admin staff who approve sellers, moderate content, and monitor health                                  |
 
 ## 1.3 User Roles
 
-| Role | Description |
-| --- | --- |
-| **Customer** | Registers, browses, searches, carts, orders, reviews, asks questions |
-| **Seller** | Manages store profile, products, variants, stock, orders, answers questions, responds to reviews. Requires Admin approval |
-| **Admin** | Approves sellers, manages categories, moderates Q&A and reviews, views reports, manages users |
-| **System** | Scheduled jobs (e.g. auto-cancel unconfirmed orders, recompute seller scores) |
+| Role         | Description                                                                                                               |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| **Customer** | Registers, browses, searches, carts, orders, reviews, asks questions                                                      |
+| **Seller**   | Manages store profile, products, variants, stock, orders, answers questions, responds to reviews. Requires Admin approval |
+| **Admin**    | Approves sellers, manages categories, moderates Q&A and reviews, views reports, manages users                             |
+| **System**   | Scheduled jobs (e.g. auto-cancel unconfirmed orders, recompute seller scores)                                             |
 
 A user has one account. A seller is a customer account that additionally owns a `sellers` profile, so a seller can also shop.
 
@@ -77,17 +77,17 @@ A user has one account. A seller is a customer account that additionally owns a 
 
 ## 1.5 Non-Functional Requirements
 
-| Category | Requirement |
-| --- | --- |
-| Availability | 99% uptime target for the API at launch |
-| Performance | P95 < 300ms for read endpoints, < 800ms for checkout; list endpoints always paginated |
-| Scalability | Stateless API, horizontally scalable; no in-process state; read replicas possible by design |
-| Security | Argon2/bcrypt hashing, JWT + hashed refresh tokens, RBAC, input validation via Pydantic, OWASP Top 10 mitigations, rate limiting on auth endpoints (in-app or at the proxy) |
-| Data integrity | No overselling: stock decrements are atomic and guarded by a DB `CHECK (stock_quantity >= 0)` constraint |
-| Auditability | Order status transitions and privileged admin actions are logged |
-| Observability | Structured JSON logging, `/health` and `/ready` endpoints |
-| Testability | Automated tests against a real PostgreSQL instance; target 80%+ coverage on services |
-| Portability | Fully reproducible via Docker Compose; configuration via environment variables only |
+| Category       | Requirement                                                                                                                                                                 |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Availability   | 99% uptime target for the API at launch                                                                                                                                     |
+| Performance    | P95 < 300ms for read endpoints, < 800ms for checkout; list endpoints always paginated                                                                                       |
+| Scalability    | Stateless API, horizontally scalable; no in-process state; read replicas possible by design                                                                                 |
+| Security       | Argon2/bcrypt hashing, JWT + hashed refresh tokens, RBAC, input validation via Pydantic, OWASP Top 10 mitigations, rate limiting on auth endpoints (in-app or at the proxy) |
+| Data integrity | No overselling: stock decrements are atomic and guarded by a DB `CHECK (stock_quantity >= 0)` constraint                                                                    |
+| Auditability   | Order status transitions and privileged admin actions are logged                                                                                                            |
+| Observability  | Structured JSON logging, `/health` and `/ready` endpoints                                                                                                                   |
+| Testability    | Automated tests against a real PostgreSQL instance; target 80%+ coverage on services                                                                                        |
+| Portability    | Fully reproducible via Docker Compose; configuration via environment variables only                                                                                         |
 
 ## 1.6 Future Features (Out of Scope for V1, Design Must Not Block These)
 
@@ -132,16 +132,16 @@ A user has one account. A seller is a customer account that additionally owns a 
 
 ## 1.10 Risks
 
-| Risk | Mitigation |
-| --- | --- |
-| Overselling under concurrent checkouts | Atomic `UPDATE ... SET stock = stock - :qty WHERE id = :id AND stock >= :qty` inside the checkout transaction, plus a `CHECK (stock_quantity >= 0)` constraint; concurrency test in the suite |
-| Partial checkout failure across multiple sellers | Whole checkout runs in a single DB transaction; all orders succeed or none do |
-| Fake or incentivized reviews | Verified-purchase gating, one review per order item, Admin moderation and removal |
-| Seller abandons orders | Auto-cancel window, cancellation-rate penalty in reliability score, Admin suspension |
-| Full-text search quality or speed degrades | `tsvector` generated column + GIN index; abstract search behind a repository so an external engine can replace it |
-| Refresh token theft | Rotating refresh tokens stored hashed; reuse detection revokes the whole token family |
-| Scope creep | Three-phase roadmap; Phase 3 features are explicitly deferrable |
-| COD fraud / fake orders | Phone verification flag (later), per-customer cancellation tracking, Admin ability to restrict accounts |
+| Risk                                             | Mitigation                                                                                                                                                                                    |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Overselling under concurrent checkouts           | Atomic `UPDATE ... SET stock = stock - :qty WHERE id = :id AND stock >= :qty` inside the checkout transaction, plus a `CHECK (stock_quantity >= 0)` constraint; concurrency test in the suite |
+| Partial checkout failure across multiple sellers | Whole checkout runs in a single DB transaction; all orders succeed or none do                                                                                                                 |
+| Fake or incentivized reviews                     | Verified-purchase gating, one review per order item, Admin moderation and removal                                                                                                             |
+| Seller abandons orders                           | Auto-cancel window, cancellation-rate penalty in reliability score, Admin suspension                                                                                                          |
+| Full-text search quality or speed degrades       | `tsvector` generated column + GIN index; abstract search behind a repository so an external engine can replace it                                                                             |
+| Refresh token theft                              | Rotating refresh tokens stored hashed; reuse detection revokes the whole token family                                                                                                         |
+| Scope creep                                      | Three-phase roadmap; Phase 3 features are explicitly deferrable                                                                                                                               |
+| COD fraud / fake orders                          | Phone verification flag (later), per-customer cancellation tracking, Admin ability to restrict accounts                                                                                       |
 
 ---
 
@@ -149,119 +149,119 @@ A user has one account. A seller is a customer account that additionally owns a 
 
 ## Authentication
 
-| Feature | Purpose | Description | Priority | Dependencies |
-| --- | --- | --- | --- | --- |
-| Register | Onboard users | Email + password creates a customer account | P0 | — |
-| Login | Authenticate | Email + password returns access JWT and refresh token | P0 | — |
-| Refresh token | Keep session alive | Rotates refresh token; detects reuse of a revoked token | P0 | `refresh_tokens` table |
-| Logout | End session | Revokes the refresh token (or its whole family) | P0 | `refresh_tokens` table |
-| Change password | Account security | Requires current password; revokes all refresh tokens | P0 | Auth |
-| Forgot / reset password | Account recovery | Time-limited single-use reset token (delivery mocked/logged at V1, email later) | P1 | Notification interface |
-| RBAC dependency | Access control | Role and ownership checks enforced via FastAPI dependencies | P0 | Auth |
+| Feature                 | Purpose            | Description                                                                     | Priority | Dependencies           |
+| ----------------------- | ------------------ | ------------------------------------------------------------------------------- | -------- | ---------------------- |
+| Register                | Onboard users      | Email + password creates a customer account                                     | P0       | —                      |
+| Login                   | Authenticate       | Email + password returns access JWT and refresh token                           | P0       | —                      |
+| Refresh token           | Keep session alive | Rotates refresh token; detects reuse of a revoked token                         | P0       | `refresh_tokens` table |
+| Logout                  | End session        | Revokes the refresh token (or its whole family)                                 | P0       | `refresh_tokens` table |
+| Change password         | Account security   | Requires current password; revokes all refresh tokens                           | P0       | Auth                   |
+| Forgot / reset password | Account recovery   | Time-limited single-use reset token (delivery mocked/logged at V1, email later) | P1       | Notification interface |
+| RBAC dependency         | Access control     | Role and ownership checks enforced via FastAPI dependencies                     | P0       | Auth                   |
 
 ## User & Profile
 
-| Feature | Purpose | Description | Priority | Dependencies |
-| --- | --- | --- | --- | --- |
-| Profile management | Maintain customer data | Name, phone, avatar URL | P0 | Auth |
-| Address book | Faster checkout | Multiple addresses, one default; Bangladesh fields (division, district, upazila/area, address line, postal code) | P0 | Auth |
-| Account deactivation | Admin control | Admin can deactivate/reactivate users | P1 | Admin |
+| Feature              | Purpose                | Description                                                                                                      | Priority | Dependencies |
+| -------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------- | -------- | ------------ |
+| Profile management   | Maintain customer data | Name, phone, avatar URL                                                                                          | P0       | Auth         |
+| Address book         | Faster checkout        | Multiple addresses, one default; Bangladesh fields (division, district, upazila/area, address line, postal code) | P0       | Auth         |
+| Account deactivation | Admin control          | Admin can deactivate/reactivate users                                                                            | P1       | Admin        |
 
 ## Seller Management
 
-| Feature | Purpose | Description | Priority | Dependencies |
-| --- | --- | --- | --- | --- |
-| Seller application | Become a seller | Authenticated user submits store name, description, contact, pickup address | P0 | Auth |
-| Admin approval | Quality control | Admin approves, rejects (with reason), or suspends | P0 | Admin |
-| Seller profile | Public storefront info | Store name, slug, description, logo URL, reliability indicators | P0 | Seller |
-| Seller reliability score | Trust signal | Computed from completion rate, cancellation rate, response time | P1 | Orders, Q&A |
+| Feature                  | Purpose                | Description                                                                 | Priority | Dependencies |
+| ------------------------ | ---------------------- | --------------------------------------------------------------------------- | -------- | ------------ |
+| Seller application       | Become a seller        | Authenticated user submits store name, description, contact, pickup address | P0       | Auth         |
+| Admin approval           | Quality control        | Admin approves, rejects (with reason), or suspends                          | P0       | Admin        |
+| Seller profile           | Public storefront info | Store name, slug, description, logo URL, reliability indicators             | P0       | Seller       |
+| Seller reliability score | Trust signal           | Computed from completion rate, cancellation rate, response time             | P1       | Orders, Q&A  |
 
 ## Catalog
 
-| Feature | Purpose | Description | Priority | Dependencies |
-| --- | --- | --- | --- | --- |
-| Category tree | Organize products | Admin CRUD on hierarchical categories with slug and optional commission rate | P0 | Admin |
-| Product CRUD | Seller listings | Seller creates/updates/archives own products; draft → active → archived | P0 | Seller approval |
-| Variants | Options and stock | Each variant has SKU, option values (JSON), price, stock | P0 | Product |
-| Product images | Presentation | Ordered list of image URLs per product | P0 | Product |
-| Product detail | Inform buying | Product, variants, seller summary, rating summary, recent reviews, Q&A | P0 | Reviews, Q&A |
-| Search & filter | Discovery | Full-text query; filter by category (incl. descendants), price, seller, rating, in-stock; sort by relevance, price, newest, rating | P0 | PostgreSQL FTS |
+| Feature         | Purpose           | Description                                                                                                                        | Priority | Dependencies    |
+| --------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------- | -------- | --------------- |
+| Category tree   | Organize products | Admin CRUD on hierarchical categories with slug and optional commission rate                                                       | P0       | Admin           |
+| Product CRUD    | Seller listings   | Seller creates/updates/archives own products; draft → active → archived                                                            | P0       | Seller approval |
+| Variants        | Options and stock | Each variant has SKU, option values (JSON), price, stock                                                                           | P0       | Product         |
+| Product images  | Presentation      | Ordered list of image URLs per product                                                                                             | P0       | Product         |
+| Product detail  | Inform buying     | Product, variants, seller summary, rating summary, recent reviews, Q&A                                                             | P0       | Reviews, Q&A    |
+| Search & filter | Discovery         | Full-text query; filter by category (incl. descendants), price, seller, rating, in-stock; sort by relevance, price, newest, rating | P0       | PostgreSQL FTS  |
 
 ## Inventory
 
-| Feature | Purpose | Description | Priority | Dependencies |
-| --- | --- | --- | --- | --- |
-| Stock management | Accurate availability | Seller sets stock per variant; all changes recorded | P0 | Variants |
-| Atomic reservation | Prevent overselling | Decrement stock at order placement within the checkout transaction | P0 | Orders |
-| Stock movements log | Traceability | Ledger of every stock change with reason (`sale`, `restock`, `cancellation`, `adjustment`) | P1 | Inventory |
-| Low-stock flag | Seller awareness | Seller-defined threshold; surfaced in seller dashboard | P2 | Inventory |
+| Feature             | Purpose               | Description                                                                                | Priority | Dependencies |
+| ------------------- | --------------------- | ------------------------------------------------------------------------------------------ | -------- | ------------ |
+| Stock management    | Accurate availability | Seller sets stock per variant; all changes recorded                                        | P0       | Variants     |
+| Atomic reservation  | Prevent overselling   | Decrement stock at order placement within the checkout transaction                         | P0       | Orders       |
+| Stock movements log | Traceability          | Ledger of every stock change with reason (`sale`, `restock`, `cancellation`, `adjustment`) | P1       | Inventory    |
+| Low-stock flag      | Seller awareness      | Seller-defined threshold; surfaced in seller dashboard                                     | P2       | Inventory    |
 
 ## Cart & Checkout
 
-| Feature | Purpose | Description | Priority | Dependencies |
-| --- | --- | --- | --- | --- |
-| Cart | Collect items | One active cart per customer; add/update/remove/clear | P0 | Catalog |
-| Cart validation | Accuracy | Flags price changes, inactive products, insufficient stock | P0 | Inventory |
-| Checkout | Place orders | Select address, validate cart, create checkout group and one order per seller, reserve stock, clear cart | P0 | Cart, Orders |
-| Idempotent checkout | Avoid duplicates | Client sends `Idempotency-Key`; repeated request returns the same result | P1 | Checkout |
+| Feature             | Purpose          | Description                                                                                              | Priority | Dependencies |
+| ------------------- | ---------------- | -------------------------------------------------------------------------------------------------------- | -------- | ------------ |
+| Cart                | Collect items    | One active cart per customer; add/update/remove/clear                                                    | P0       | Catalog      |
+| Cart validation     | Accuracy         | Flags price changes, inactive products, insufficient stock                                               | P0       | Inventory    |
+| Checkout            | Place orders     | Select address, validate cart, create checkout group and one order per seller, reserve stock, clear cart | P0       | Cart, Orders |
+| Idempotent checkout | Avoid duplicates | Client sends `Idempotency-Key`; repeated request returns the same result                                 | P1       | Checkout     |
 
 ## Orders
 
-| Feature | Purpose | Description | Priority | Dependencies |
-| --- | --- | --- | --- | --- |
-| Order history | Customer visibility | List and detail of own orders with status timeline | P0 | Checkout |
-| Seller order management | Fulfilment | Seller lists own orders, confirms/rejects, moves to processing/shipped/delivered | P0 | Orders |
-| State machine | Lifecycle integrity | Allowed transitions enforced in one service; every transition writes history | P0 | — |
-| Cancellation | Reverse orders | Customer cancels before shipment; stock restored; counted in seller/customer metrics | P0 | Inventory |
-| Auto-expiry | Seller accountability | Pending orders unconfirmed past the window are auto-cancelled | P1 | Scheduler |
-| COD collection | Payment record | `payment_status` moves `pending → collected` on delivery, or `not_collected` on return/cancel | P0 | Orders |
+| Feature                 | Purpose               | Description                                                                                   | Priority | Dependencies |
+| ----------------------- | --------------------- | --------------------------------------------------------------------------------------------- | -------- | ------------ |
+| Order history           | Customer visibility   | List and detail of own orders with status timeline                                            | P0       | Checkout     |
+| Seller order management | Fulfilment            | Seller lists own orders, confirms/rejects, moves to processing/shipped/delivered              | P0       | Orders       |
+| State machine           | Lifecycle integrity   | Allowed transitions enforced in one service; every transition writes history                  | P0       | —            |
+| Cancellation            | Reverse orders        | Customer cancels before shipment; stock restored; counted in seller/customer metrics          | P0       | Inventory    |
+| Auto-expiry             | Seller accountability | Pending orders unconfirmed past the window are auto-cancelled                                 | P1       | Scheduler    |
+| COD collection          | Payment record        | `payment_status` moves `pending → collected` on delivery, or `not_collected` on return/cancel | P0       | Orders       |
 
 ## Reviews
 
-| Feature | Purpose | Description | Priority | Dependencies |
-| --- | --- | --- | --- | --- |
-| Verified review | Trusted feedback | Rating + comment tied to a delivered order item | P0 | Orders |
-| Seller reply | Accountability | One reply per review from the product's seller | P1 | Reviews |
-| Rating aggregates | Fast display | Denormalized `rating_avg` and `rating_count` on products, updated transactionally | P1 | Reviews |
-| Review moderation | Quality | Admin can hide a review | P1 | Admin |
+| Feature           | Purpose          | Description                                                                       | Priority | Dependencies |
+| ----------------- | ---------------- | --------------------------------------------------------------------------------- | -------- | ------------ |
+| Verified review   | Trusted feedback | Rating + comment tied to a delivered order item                                   | P0       | Orders       |
+| Seller reply      | Accountability   | One reply per review from the product's seller                                    | P1       | Reviews      |
+| Rating aggregates | Fast display     | Denormalized `rating_avg` and `rating_count` on products, updated transactionally | P1       | Reviews      |
+| Review moderation | Quality          | Admin can hide a review                                                           | P1       | Admin        |
 
 ## Q&A
 
-| Feature | Purpose | Description | Priority | Dependencies |
-| --- | --- | --- | --- | --- |
-| Ask question | Pre-purchase clarity | Customer asks about a product | P1 | Catalog |
-| Answer question | Seller support | Seller answers; first-response time recorded | P1 | Q&A |
-| Helpful votes | Surface best answers | One vote per customer per answer | P2 | Q&A |
-| Moderation | Safety | Admin hides inappropriate questions/answers | P1 | Admin |
+| Feature         | Purpose              | Description                                  | Priority | Dependencies |
+| --------------- | -------------------- | -------------------------------------------- | -------- | ------------ |
+| Ask question    | Pre-purchase clarity | Customer asks about a product                | P1       | Catalog      |
+| Answer question | Seller support       | Seller answers; first-response time recorded | P1       | Q&A          |
+| Helpful votes   | Surface best answers | One vote per customer per answer             | P2       | Q&A          |
+| Moderation      | Safety               | Admin hides inappropriate questions/answers  | P1       | Admin        |
 
 ## Notifications
 
-| Feature | Purpose | Description | Priority | Dependencies |
-| --- | --- | --- | --- | --- |
-| In-app notifications | Keep users informed | Created on order status changes, new question, new answer, review reply | P1 | Orders, Q&A |
-| Read/unread | User control | Mark one/all as read; unread count endpoint | P1 | Notifications |
-| Delivery abstraction | Future channels | `NotificationService` interface so email/SMS can be plugged in | P2 | — |
+| Feature              | Purpose             | Description                                                             | Priority | Dependencies  |
+| -------------------- | ------------------- | ----------------------------------------------------------------------- | -------- | ------------- |
+| In-app notifications | Keep users informed | Created on order status changes, new question, new answer, review reply | P1       | Orders, Q&A   |
+| Read/unread          | User control        | Mark one/all as read; unread count endpoint                             | P1       | Notifications |
+| Delivery abstraction | Future channels     | `NotificationService` interface so email/SMS can be plugged in          | P2       | —             |
 
 ## Admin
 
-| Feature | Purpose | Description | Priority | Dependencies |
-| --- | --- | --- | --- | --- |
-| User management | Control accounts | List, search, deactivate, change role | P0 | Auth |
-| Seller approvals queue | Onboarding | Pending applications with approve/reject | P0 | Sellers |
-| Category management | Taxonomy | CRUD on category tree | P0 | Catalog |
-| Product moderation | Safety | Hide/unpublish any product | P1 | Catalog |
-| Order oversight | Dispute handling | Search any order; force-cancel; mark returned | P1 | Orders |
-| Moderation queue | Content safety | Flagged Q&A and reviews | P1 | Q&A, Reviews |
-| Reports | Visibility | GMV, orders by status, top sellers/categories, new users | P2 | Orders |
+| Feature                | Purpose          | Description                                              | Priority | Dependencies |
+| ---------------------- | ---------------- | -------------------------------------------------------- | -------- | ------------ |
+| User management        | Control accounts | List, search, deactivate, change role                    | P0       | Auth         |
+| Seller approvals queue | Onboarding       | Pending applications with approve/reject                 | P0       | Sellers      |
+| Category management    | Taxonomy         | CRUD on category tree                                    | P0       | Catalog      |
+| Product moderation     | Safety           | Hide/unpublish any product                               | P1       | Catalog      |
+| Order oversight        | Dispute handling | Search any order; force-cancel; mark returned            | P1       | Orders       |
+| Moderation queue       | Content safety   | Flagged Q&A and reviews                                  | P1       | Q&A, Reviews |
+| Reports                | Visibility       | GMV, orders by status, top sellers/categories, new users | P2       | Orders       |
 
 ## Platform
 
-| Feature | Purpose | Description | Priority | Dependencies |
-| --- | --- | --- | --- | --- |
-| Health/readiness | Ops | `/health` (liveness), `/ready` (DB connectivity) | P0 | — |
-| Audit log | Accountability | Records privileged actions with actor, entity, and metadata | P1 | Admin |
-| Error contract | Consistent API | Uniform error body: `code`, `message`, `details`, `request_id` | P0 | — |
-| Pagination contract | Consistent lists | `limit`/`offset` (or cursor) with `total` where affordable | P0 | — |
+| Feature             | Purpose          | Description                                                    | Priority | Dependencies |
+| ------------------- | ---------------- | -------------------------------------------------------------- | -------- | ------------ |
+| Health/readiness    | Ops              | `/health` (liveness), `/ready` (DB connectivity)               | P0       | —            |
+| Audit log           | Accountability   | Records privileged actions with actor, entity, and metadata    | P1       | Admin        |
+| Error contract      | Consistent API   | Uniform error body: `code`, `message`, `details`, `request_id` | P0       | —            |
+| Pagination contract | Consistent lists | `limit`/`offset` (or cursor) with `total` where affordable     | P0       | —            |
 
 ---
 
@@ -278,25 +278,25 @@ A user has one account. A seller is a customer account that additionally owns a 
 
 ## 3.2 Processes
 
-| # | Process | Description |
-| --- | --- | --- |
-| P1 | Auth & Identity | Registration, login, token rotation, RBAC |
-| P2 | Seller Management | Applications, approval, profile, reliability score |
-| P3 | Catalog & Search | Categories, products, variants, full-text search and filters |
-| P4 | Inventory | Stock levels, atomic reservation, stock movement ledger |
-| P5 | Cart & Checkout | Cart, validation, checkout transaction, order splitting |
-| P6 | Order Management | State machine, status history, cancellation, auto-expiry |
-| P7 | Reviews & Q&A | Verified reviews, seller replies, questions, answers, votes |
-| P8 | Notifications | In-app notification creation and read state |
-| P9 | Admin & Reporting | Moderation, user/seller control, audit log, reports |
-| P10 | Scheduler | Auto-cancel stale orders, recompute seller scores |
+| #   | Process           | Description                                                  |
+| --- | ----------------- | ------------------------------------------------------------ |
+| P1  | Auth & Identity   | Registration, login, token rotation, RBAC                    |
+| P2  | Seller Management | Applications, approval, profile, reliability score           |
+| P3  | Catalog & Search  | Categories, products, variants, full-text search and filters |
+| P4  | Inventory         | Stock levels, atomic reservation, stock movement ledger      |
+| P5  | Cart & Checkout   | Cart, validation, checkout transaction, order splitting      |
+| P6  | Order Management  | State machine, status history, cancellation, auto-expiry     |
+| P7  | Reviews & Q&A     | Verified reviews, seller replies, questions, answers, votes  |
+| P8  | Notifications     | In-app notification creation and read state                  |
+| P9  | Admin & Reporting | Moderation, user/seller control, audit log, reports          |
+| P10 | Scheduler         | Auto-cancel stale orders, recompute seller scores            |
 
 ## 3.3 Data Stores
 
-| # | Store | Contents |
-| --- | --- | --- |
-| D1 | PostgreSQL (single database) | users, sellers, categories, products, variants, inventory ledger, carts, checkouts, orders, reviews, Q&A, notifications, audit logs, refresh tokens |
-| D2 | External image host | Product, logo, and avatar images (only URLs stored in D1) |
+| #   | Store                        | Contents                                                                                                                                            |
+| --- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D1  | PostgreSQL (single database) | users, sellers, categories, products, variants, inventory ledger, carts, checkouts, orders, reviews, Q&A, notifications, audit logs, refresh tokens |
+| D2  | External image host          | Product, logo, and avatar images (only URLs stored in D1)                                                                                           |
 
 No Redis in V1. Refresh-token revocation, rate counters (if needed), and idempotency keys all live in PostgreSQL.
 
@@ -371,17 +371,17 @@ Waylo API --image URLs only---> External image host (never proxied)
 
 ## 4.4 Order State Machine
 
-| From | To | Allowed actor | Side effects |
-| --- | --- | --- | --- |
-| `pending` | `confirmed` | Seller (owner) | Notify customer |
-| `pending` | `rejected` | Seller (owner) | Restore stock, notify customer |
-| `pending` | `cancelled` | Customer, Admin, System (timeout) | Restore stock, notify seller |
-| `confirmed` | `processing` | Seller | Notify customer |
-| `confirmed` | `cancelled` | Customer, Seller, Admin | Restore stock, notify |
-| `processing` | `shipped` | Seller | Notify customer |
-| `processing` | `cancelled` | Seller, Admin | Restore stock, notify |
-| `shipped` | `delivered` | Seller, Admin | COD marked `collected`, enable reviews, notify |
-| `delivered` | `returned` | Admin (or seller within return window) | Restore stock optionally, COD marked `not_collected`, notify |
+| From         | To           | Allowed actor                          | Side effects                                                 |
+| ------------ | ------------ | -------------------------------------- | ------------------------------------------------------------ |
+| `pending`    | `confirmed`  | Seller (owner)                         | Notify customer                                              |
+| `pending`    | `rejected`   | Seller (owner)                         | Restore stock, notify customer                               |
+| `pending`    | `cancelled`  | Customer, Admin, System (timeout)      | Restore stock, notify seller                                 |
+| `confirmed`  | `processing` | Seller                                 | Notify customer                                              |
+| `confirmed`  | `cancelled`  | Customer, Seller, Admin                | Restore stock, notify                                        |
+| `processing` | `shipped`    | Seller                                 | Notify customer                                              |
+| `processing` | `cancelled`  | Seller, Admin                          | Restore stock, notify                                        |
+| `shipped`    | `delivered`  | Seller, Admin                          | COD marked `collected`, enable reviews, notify               |
+| `delivered`  | `returned`   | Admin (or seller within return window) | Restore stock optionally, COD marked `not_collected`, notify |
 
 Any transition not listed is rejected with `409 INVALID_ORDER_TRANSITION`.
 
@@ -393,297 +393,297 @@ Any transition not listed is rejected with `409 INVALID_ORDER_TRANSITION`.
 
 ## 5.1 `users`
 
-| Column | Type | Null | Unique | Notes |
-| --- | --- | --- | --- | --- |
-| id | UUID PK | No | Yes |  |
-| email | varchar(255) | No | Yes | Stored lowercase; unique index on `lower(email)` |
-| phone | varchar(20) | Yes | Yes | Bangladesh format validated in Pydantic |
-| password\_hash | varchar(255) | No | No | argon2/bcrypt |
-| full\_name | varchar(150) | No | No |  |
-| avatar\_url | varchar(500) | Yes | No |  |
-| role | enum(customer, admin) | No | No | Seller capability comes from the `sellers` row, not the role |
-| is\_active | boolean | No | No | default true |
-| created\_at / updated\_at / deleted\_at | timestamptz |  |  |  |
+| Column                                  | Type                  | Null | Unique | Notes                                                        |
+| --------------------------------------- | --------------------- | ---- | ------ | ------------------------------------------------------------ |
+| id                                      | UUID PK               | No   | Yes    |                                                              |
+| email                                   | varchar(255)          | No   | Yes    | Stored lowercase; unique index on `lower(email)`             |
+| phone                                   | varchar(20)           | Yes  | Yes    | Bangladesh format validated in Pydantic                      |
+| password\_hash                          | varchar(255)          | No   | No     | argon2/bcrypt                                                |
+| full\_name                              | varchar(150)          | No   | No     |                                                              |
+| avatar\_url                             | varchar(500)          | Yes  | No     |                                                              |
+| role                                    | enum(customer, admin) | No   | No     | Seller capability comes from the `sellers` row, not the role |
+| is\_active                              | boolean               | No   | No     | default true                                                 |
+| created\_at / updated\_at / deleted\_at | timestamptz           |      |        |                                                              |
 
 **Indexes:** unique `lower(email)`, `role`.
 
 ## 5.2 `refresh_tokens`
 
-| Column | Type | Null | Notes |
-| --- | --- | --- | --- |
-| id | UUID PK | No |  |
-| user\_id | UUID FK → users.id ON DELETE CASCADE | No | Indexed |
-| family\_id | UUID | No | Groups rotated tokens; revoked together on reuse |
-| token\_hash | varchar(255) | No | Unique |
-| expires\_at | timestamptz | No |  |
-| revoked\_at | timestamptz | Yes |  |
-| replaced\_by\_id | UUID FK → refresh\_tokens.id | Yes | Rotation chain |
-| created\_at | timestamptz | No |  |
+| Column           | Type                                 | Null | Notes                                            |
+| ---------------- | ------------------------------------ | ---- | ------------------------------------------------ |
+| id               | UUID PK                              | No   |                                                  |
+| user\_id         | UUID FK → users.id ON DELETE CASCADE | No   | Indexed                                          |
+| family\_id       | UUID                                 | No   | Groups rotated tokens; revoked together on reuse |
+| token\_hash      | varchar(255)                         | No   | Unique                                           |
+| expires\_at      | timestamptz                          | No   |                                                  |
+| revoked\_at      | timestamptz                          | Yes  |                                                  |
+| replaced\_by\_id | UUID FK → refresh\_tokens.id         | Yes  | Rotation chain                                   |
+| created\_at      | timestamptz                          | No   |                                                  |
 
 ## 5.3 `addresses`
 
-| Column | Type | Null | Notes |
-| --- | --- | --- | --- |
-| id | UUID PK | No |  |
-| user\_id | UUID FK → users.id | No | Indexed |
-| recipient\_name | varchar(150) | No |  |
-| phone | varchar(20) | No |  |
-| division | varchar(50) | No | e.g. Chattogram |
-| district | varchar(50) | No |  |
-| upazila\_area | varchar(100) | No |  |
-| address\_line | text | No |  |
-| postal\_code | varchar(10) | Yes |  |
-| is\_default | boolean | No | Partial unique index: one default per user |
-| created\_at / updated\_at / deleted\_at | timestamptz |  |  |
+| Column                                  | Type               | Null | Notes                                      |
+| --------------------------------------- | ------------------ | ---- | ------------------------------------------ |
+| id                                      | UUID PK            | No   |                                            |
+| user\_id                                | UUID FK → users.id | No   | Indexed                                    |
+| recipient\_name                         | varchar(150)       | No   |                                            |
+| phone                                   | varchar(20)        | No   |                                            |
+| division                                | varchar(50)        | No   | e.g. Chattogram                            |
+| district                                | varchar(50)        | No   |                                            |
+| upazila\_area                           | varchar(100)       | No   |                                            |
+| address\_line                           | text               | No   |                                            |
+| postal\_code                            | varchar(10)        | Yes  |                                            |
+| is\_default                             | boolean            | No   | Partial unique index: one default per user |
+| created\_at / updated\_at / deleted\_at | timestamptz        |      |                                            |
 
 ## 5.4 `sellers`
 
-| Column | Type | Null | Unique | Notes |
-| --- | --- | --- | --- | --- |
-| id | UUID PK | No | Yes |  |
-| user\_id | UUID FK → users.id | No | Yes | One seller profile per user |
-| store\_name | varchar(150) | No | Yes |  |
-| slug | varchar(160) | No | Yes |  |
-| description | text | Yes | No |  |
-| logo\_url | varchar(500) | Yes | No |  |
-| contact\_phone | varchar(20) | No | No |  |
-| pickup\_address | text | No | No |  |
-| status | enum(pending, approved, rejected, suspended) | No | No | Indexed |
-| status\_reason | text | Yes | No | Admin note on reject/suspend |
-| approved\_at | timestamptz | Yes | No |  |
-| delivery\_fee | numeric(12,2) | No | No | default 0 |
-| reliability\_score | numeric(5,2) | Yes | No | Null until minimum orders reached |
-| completion\_rate | numeric(5,2) | Yes | No | Cached |
-| cancellation\_rate | numeric(5,2) | Yes | No | Cached |
-| avg\_response\_minutes | integer | Yes | No | Cached |
-| score\_updated\_at | timestamptz | Yes | No |  |
-| created\_at / updated\_at / deleted\_at | timestamptz |  |  |  |
+| Column                                  | Type                                         | Null | Unique | Notes                             |
+| --------------------------------------- | -------------------------------------------- | ---- | ------ | --------------------------------- |
+| id                                      | UUID PK                                      | No   | Yes    |                                   |
+| user\_id                                | UUID FK → users.id                           | No   | Yes    | One seller profile per user       |
+| store\_name                             | varchar(150)                                 | No   | Yes    |                                   |
+| slug                                    | varchar(160)                                 | No   | Yes    |                                   |
+| description                             | text                                         | Yes  | No     |                                   |
+| logo\_url                               | varchar(500)                                 | Yes  | No     |                                   |
+| contact\_phone                          | varchar(20)                                  | No   | No     |                                   |
+| pickup\_address                         | text                                         | No   | No     |                                   |
+| status                                  | enum(pending, approved, rejected, suspended) | No   | No     | Indexed                           |
+| status\_reason                          | text                                         | Yes  | No     | Admin note on reject/suspend      |
+| approved\_at                            | timestamptz                                  | Yes  | No     |                                   |
+| delivery\_fee                           | numeric(12,2)                                | No   | No     | default 0                         |
+| reliability\_score                      | numeric(5,2)                                 | Yes  | No     | Null until minimum orders reached |
+| completion\_rate                        | numeric(5,2)                                 | Yes  | No     | Cached                            |
+| cancellation\_rate                      | numeric(5,2)                                 | Yes  | No     | Cached                            |
+| avg\_response\_minutes                  | integer                                      | Yes  | No     | Cached                            |
+| score\_updated\_at                      | timestamptz                                  | Yes  | No     |                                   |
+| created\_at / updated\_at / deleted\_at | timestamptz                                  |      |        |                                   |
 
 ## 5.5 `categories`
 
-| Column | Type | Null | Notes |
-| --- | --- | --- | --- |
-| id | UUID PK | No |  |
-| parent\_id | UUID FK → categories.id | Yes | Null = root; indexed |
-| name | varchar(100) | No |  |
-| slug | varchar(120) | No | Unique |
-| commission\_rate | numeric(5,2) | Yes | Modelled now, used later |
-| sort\_order | smallint | No | default 0 |
-| is\_active | boolean | No | default true |
-| created\_at / updated\_at | timestamptz |  |  |
+| Column                    | Type                    | Null | Notes                    |
+| ------------------------- | ----------------------- | ---- | ------------------------ |
+| id                        | UUID PK                 | No   |                          |
+| parent\_id                | UUID FK → categories.id | Yes  | Null = root; indexed     |
+| name                      | varchar(100)            | No   |                          |
+| slug                      | varchar(120)            | No   | Unique                   |
+| commission\_rate          | numeric(5,2)            | Yes  | Modelled now, used later |
+| sort\_order               | smallint                | No   | default 0                |
+| is\_active                | boolean                 | No   | default true             |
+| created\_at / updated\_at | timestamptz             |      |                          |
 
 **Rule:** the app (or a trigger) prevents cycles in the hierarchy.
 
 ## 5.6 `products`
 
-| Column | Type | Null | Notes |
-| --- | --- | --- | --- |
-| id | UUID PK | No |  |
-| seller\_id | UUID FK → sellers.id | No | Indexed |
-| category\_id | UUID FK → categories.id | No | Indexed |
-| title | varchar(200) | No |  |
-| slug | varchar(220) | No | Unique |
-| description | text | No |  |
-| brand | varchar(100) | Yes |  |
-| status | enum(draft, active, archived, hidden) | No | `hidden` = Admin moderation; indexed |
-| base\_price | numeric(12,2) | No | Display price; variants may override |
-| currency | char(3) | No | default 'BDT' |
-| rating\_avg | numeric(3,2) | No | default 0 |
-| rating\_count | integer | No | default 0 |
-| search\_vector | tsvector | No | Generated from title, brand, description; GIN index |
-| created\_at / updated\_at / deleted\_at | timestamptz |  |  |
+| Column                                  | Type                                  | Null | Notes                                               |
+| --------------------------------------- | ------------------------------------- | ---- | --------------------------------------------------- |
+| id                                      | UUID PK                               | No   |                                                     |
+| seller\_id                              | UUID FK → sellers.id                  | No   | Indexed                                             |
+| category\_id                            | UUID FK → categories.id               | No   | Indexed                                             |
+| title                                   | varchar(200)                          | No   |                                                     |
+| slug                                    | varchar(220)                          | No   | Unique                                              |
+| description                             | text                                  | No   |                                                     |
+| brand                                   | varchar(100)                          | Yes  |                                                     |
+| status                                  | enum(draft, active, archived, hidden) | No   | `hidden` = Admin moderation; indexed                |
+| base\_price                             | numeric(12,2)                         | No   | Display price; variants may override                |
+| currency                                | char(3)                               | No   | default 'BDT'                                       |
+| rating\_avg                             | numeric(3,2)                          | No   | default 0                                           |
+| rating\_count                           | integer                               | No   | default 0                                           |
+| search\_vector                          | tsvector                              | No   | Generated from title, brand, description; GIN index |
+| created\_at / updated\_at / deleted\_at | timestamptz                           |      |                                                     |
 
 **Indexes:** `(status, category_id)`, `(seller_id, status)`, GIN on `search_vector`, `base_price`, `created_at DESC`.
 
 ## 5.7 `product_variants`
 
-| Column | Type | Null | Notes |
-| --- | --- | --- | --- |
-| id | UUID PK | No |  |
-| product\_id | UUID FK → products.id ON DELETE CASCADE | No | Indexed |
-| sku | varchar(64) | No | Unique per product (`(product_id, sku)`) |
-| option\_values | jsonb | No | e.g. `{"size":"L","color":"Black"}` |
-| price | numeric(12,2) | No | CHECK `price >= 0` |
-| stock\_quantity | integer | No | CHECK `stock_quantity >= 0` |
-| low\_stock\_threshold | integer | No | default 5 |
-| is\_active | boolean | No | default true |
-| created\_at / updated\_at / deleted\_at | timestamptz |  |  |
+| Column                                  | Type                                    | Null | Notes                                    |
+| --------------------------------------- | --------------------------------------- | ---- | ---------------------------------------- |
+| id                                      | UUID PK                                 | No   |                                          |
+| product\_id                             | UUID FK → products.id ON DELETE CASCADE | No   | Indexed                                  |
+| sku                                     | varchar(64)                             | No   | Unique per product (`(product_id, sku)`) |
+| option\_values                          | jsonb                                   | No   | e.g. `{"size":"L","color":"Black"}`      |
+| price                                   | numeric(12,2)                           | No   | CHECK `price >= 0`                       |
+| stock\_quantity                         | integer                                 | No   | CHECK `stock_quantity >= 0`              |
+| low\_stock\_threshold                   | integer                                 | No   | default 5                                |
+| is\_active                              | boolean                                 | No   | default true                             |
+| created\_at / updated\_at / deleted\_at | timestamptz                             |      |                                          |
 
 ## 5.8 `product_images`
 
-| Column | Type | Null | Notes |
-| --- | --- | --- | --- |
-| id | UUID PK | No |  |
-| product\_id | UUID FK → products.id ON DELETE CASCADE | No | Indexed |
-| image\_url | varchar(500) | No | Validated URL |
-| alt\_text | varchar(200) | Yes |  |
-| sort\_order | smallint | No | default 0 |
-| created\_at | timestamptz | No |  |
+| Column      | Type                                    | Null | Notes         |
+| ----------- | --------------------------------------- | ---- | ------------- |
+| id          | UUID PK                                 | No   |               |
+| product\_id | UUID FK → products.id ON DELETE CASCADE | No   | Indexed       |
+| image\_url  | varchar(500)                            | No   | Validated URL |
+| alt\_text   | varchar(200)                            | Yes  |               |
+| sort\_order | smallint                                | No   | default 0     |
+| created\_at | timestamptz                             | No   |               |
 
 ## 5.9 `stock_movements`
 
-| Column | Type | Null | Notes |
-| --- | --- | --- | --- |
-| id | UUID PK | No |  |
-| variant\_id | UUID FK → product\_variants.id | No | Indexed |
-| delta | integer | No | Negative for sales |
-| reason | enum(sale, cancellation, restock, adjustment, return) | No |  |
-| order\_id | UUID FK → orders.id | Yes |  |
-| actor\_id | UUID FK → users.id | Yes | Null if system |
-| created\_at | timestamptz | No |  |
+| Column      | Type                                                  | Null | Notes              |
+| ----------- | ----------------------------------------------------- | ---- | ------------------ |
+| id          | UUID PK                                               | No   |                    |
+| variant\_id | UUID FK → product\_variants.id                        | No   | Indexed            |
+| delta       | integer                                               | No   | Negative for sales |
+| reason      | enum(sale, cancellation, restock, adjustment, return) | No   |                    |
+| order\_id   | UUID FK → orders.id                                   | Yes  |                    |
+| actor\_id   | UUID FK → users.id                                    | Yes  | Null if system     |
+| created\_at | timestamptz                                           | No   |                    |
 
 ## 5.10 `carts` and `cart_items`
 
 **`carts`:** `id`, `user_id` (FK, **unique**: one active cart per user), `created_at`, `updated_at`.
 
-| Column (`cart_items`) | Type | Null | Notes |
-| --- | --- | --- | --- |
-| id | UUID PK | No |  |
-| cart\_id | UUID FK → carts.id ON DELETE CASCADE | No | Indexed |
-| variant\_id | UUID FK → product\_variants.id | No | Unique `(cart_id, variant_id)` |
-| quantity | integer | No | CHECK `quantity > 0` |
-| unit\_price\_at\_add | numeric(12,2) | No | Used only to detect price changes |
-| created\_at / updated\_at | timestamptz |  |  |
+| Column (`cart_items`)     | Type                                 | Null | Notes                             |
+| ------------------------- | ------------------------------------ | ---- | --------------------------------- |
+| id                        | UUID PK                              | No   |                                   |
+| cart\_id                  | UUID FK → carts.id ON DELETE CASCADE | No   | Indexed                           |
+| variant\_id               | UUID FK → product\_variants.id       | No   | Unique `(cart_id, variant_id)`    |
+| quantity                  | integer                              | No   | CHECK `quantity > 0`              |
+| unit\_price\_at\_add      | numeric(12,2)                        | No   | Used only to detect price changes |
+| created\_at / updated\_at | timestamptz                          |      |                                   |
 
 ## 5.11 `checkouts`
 
 **Purpose:** Groups the per-seller orders created by one checkout and provides idempotency.
 
-| Column | Type | Null | Notes |
-| --- | --- | --- | --- |
-| id | UUID PK | No |  |
-| customer\_id | UUID FK → users.id | No | Indexed |
-| idempotency\_key | varchar(100) | No | Unique `(customer_id, idempotency_key)` |
-| shipping\_address | jsonb | No | Snapshot of the chosen address |
-| subtotal | numeric(12,2) | No |  |
-| delivery\_total | numeric(12,2) | No |  |
-| grand\_total | numeric(12,2) | No |  |
-| currency | char(3) | No |  |
-| created\_at | timestamptz | No |  |
+| Column            | Type               | Null | Notes                                   |
+| ----------------- | ------------------ | ---- | --------------------------------------- |
+| id                | UUID PK            | No   |                                         |
+| customer\_id      | UUID FK → users.id | No   | Indexed                                 |
+| idempotency\_key  | varchar(100)       | No   | Unique `(customer_id, idempotency_key)` |
+| shipping\_address | jsonb              | No   | Snapshot of the chosen address          |
+| subtotal          | numeric(12,2)      | No   |                                         |
+| delivery\_total   | numeric(12,2)      | No   |                                         |
+| grand\_total      | numeric(12,2)      | No   |                                         |
+| currency          | char(3)            | No   |                                         |
+| created\_at       | timestamptz        | No   |                                         |
 
 ## 5.12 `orders`
 
 **Purpose:** One order per seller per checkout.
 
-| Column | Type | Null | Notes |
-| --- | --- | --- | --- |
-| id | UUID PK | No |  |
-| order\_number | varchar(20) | No | Unique, human-friendly (e.g. `WL-20260412-00017`) |
-| checkout\_id | UUID FK → checkouts.id | No | Indexed |
-| customer\_id | UUID FK → users.id | No | Indexed |
-| seller\_id | UUID FK → sellers.id | No | Indexed |
-| status | enum(pending, confirmed, processing, shipped, delivered, cancelled, rejected, returned) | No | Indexed |
-| payment\_method | enum(cod) | No | default cod; extensible |
-| payment\_status | enum(pending, collected, not\_collected, refunded) | No | default pending |
-| subtotal | numeric(12,2) | No |  |
-| delivery\_fee | numeric(12,2) | No |  |
-| total | numeric(12,2) | No |  |
-| currency | char(3) | No |  |
-| shipping\_address | jsonb | No | Snapshot |
-| confirm\_deadline | timestamptz | No | Auto-cancel threshold |
-| cancelled\_by | UUID FK → users.id | Yes |  |
-| cancel\_reason | text | Yes |  |
-| delivered\_at | timestamptz | Yes |  |
-| created\_at / updated\_at | timestamptz |  |  |
+| Column                    | Type                                                                                    | Null | Notes                                             |
+| ------------------------- | --------------------------------------------------------------------------------------- | ---- | ------------------------------------------------- |
+| id                        | UUID PK                                                                                 | No   |                                                   |
+| order\_number             | varchar(20)                                                                             | No   | Unique, human-friendly (e.g. `WL-20260412-00017`) |
+| checkout\_id              | UUID FK → checkouts.id                                                                  | No   | Indexed                                           |
+| customer\_id              | UUID FK → users.id                                                                      | No   | Indexed                                           |
+| seller\_id                | UUID FK → sellers.id                                                                    | No   | Indexed                                           |
+| status                    | enum(pending, confirmed, processing, shipped, delivered, cancelled, rejected, returned) | No   | Indexed                                           |
+| payment\_method           | enum(cod)                                                                               | No   | default cod; extensible                           |
+| payment\_status           | enum(pending, collected, not\_collected, refunded)                                      | No   | default pending                                   |
+| subtotal                  | numeric(12,2)                                                                           | No   |                                                   |
+| delivery\_fee             | numeric(12,2)                                                                           | No   |                                                   |
+| total                     | numeric(12,2)                                                                           | No   |                                                   |
+| currency                  | char(3)                                                                                 | No   |                                                   |
+| shipping\_address         | jsonb                                                                                   | No   | Snapshot                                          |
+| confirm\_deadline         | timestamptz                                                                             | No   | Auto-cancel threshold                             |
+| cancelled\_by             | UUID FK → users.id                                                                      | Yes  |                                                   |
+| cancel\_reason            | text                                                                                    | Yes  |                                                   |
+| delivered\_at             | timestamptz                                                                             | Yes  |                                                   |
+| created\_at / updated\_at | timestamptz                                                                             |      |                                                   |
 
 **Indexes:** `(seller_id, status, created_at DESC)`, `(customer_id, created_at DESC)`, `(status, confirm_deadline)` for the auto-expiry job.
 
 ## 5.13 `order_items`
 
-| Column | Type | Null | Notes |
-| --- | --- | --- | --- |
-| id | UUID PK | No |  |
-| order\_id | UUID FK → orders.id ON DELETE CASCADE | No | Indexed |
-| product\_id | UUID FK → products.id | No | Indexed |
-| variant\_id | UUID FK → product\_variants.id | No |  |
-| product\_title | varchar(200) | No | Snapshot |
-| variant\_label | varchar(200) | Yes | Snapshot, e.g. `Black / L` |
-| sku | varchar(64) | No | Snapshot |
-| unit\_price | numeric(12,2) | No | Snapshot |
-| quantity | integer | No | CHECK `quantity > 0` |
-| line\_total | numeric(12,2) | No |  |
+| Column         | Type                                  | Null | Notes                      |
+| -------------- | ------------------------------------- | ---- | -------------------------- |
+| id             | UUID PK                               | No   |                            |
+| order\_id      | UUID FK → orders.id ON DELETE CASCADE | No   | Indexed                    |
+| product\_id    | UUID FK → products.id                 | No   | Indexed                    |
+| variant\_id    | UUID FK → product\_variants.id        | No   |                            |
+| product\_title | varchar(200)                          | No   | Snapshot                   |
+| variant\_label | varchar(200)                          | Yes  | Snapshot, e.g. `Black / L` |
+| sku            | varchar(64)                           | No   | Snapshot                   |
+| unit\_price    | numeric(12,2)                         | No   | Snapshot                   |
+| quantity       | integer                               | No   | CHECK `quantity > 0`       |
+| line\_total    | numeric(12,2)                         | No   |                            |
 
 ## 5.14 `order_status_history`
 
-| Column | Type | Null | Notes |
-| --- | --- | --- | --- |
-| id | UUID PK | No |  |
-| order\_id | UUID FK → orders.id ON DELETE CASCADE | No | Indexed |
-| from\_status | varchar(20) | Yes | Null for creation |
-| to\_status | varchar(20) | No |  |
-| changed\_by | UUID FK → users.id | Yes | Null if system |
-| reason | text | Yes |  |
-| created\_at | timestamptz | No |  |
+| Column       | Type                                  | Null | Notes             |
+| ------------ | ------------------------------------- | ---- | ----------------- |
+| id           | UUID PK                               | No   |                   |
+| order\_id    | UUID FK → orders.id ON DELETE CASCADE | No   | Indexed           |
+| from\_status | varchar(20)                           | Yes  | Null for creation |
+| to\_status   | varchar(20)                           | No   |                   |
+| changed\_by  | UUID FK → users.id                    | Yes  | Null if system    |
+| reason       | text                                  | Yes  |                   |
+| created\_at  | timestamptz                           | No   |                   |
 
 ## 5.15 `reviews`
 
-| Column | Type | Null | Notes |
-| --- | --- | --- | --- |
-| id | UUID PK | No |  |
-| order\_item\_id | UUID FK → order\_items.id | No | **Unique**: one review per purchased item |
-| product\_id | UUID FK → products.id | No | Indexed |
-| customer\_id | UUID FK → users.id | No | Indexed |
-| rating | smallint | No | CHECK `rating BETWEEN 1 AND 5` |
-| title | varchar(150) | Yes |  |
-| comment | text | Yes |  |
-| is\_hidden | boolean | No | default false (moderation) |
-| seller\_reply | text | Yes |  |
-| seller\_replied\_at | timestamptz | Yes |  |
-| created\_at / updated\_at | timestamptz |  |  |
+| Column                    | Type                      | Null | Notes                                     |
+| ------------------------- | ------------------------- | ---- | ----------------------------------------- |
+| id                        | UUID PK                   | No   |                                           |
+| order\_item\_id           | UUID FK → order\_items.id | No   | **Unique**: one review per purchased item |
+| product\_id               | UUID FK → products.id     | No   | Indexed                                   |
+| customer\_id              | UUID FK → users.id        | No   | Indexed                                   |
+| rating                    | smallint                  | No   | CHECK `rating BETWEEN 1 AND 5`            |
+| title                     | varchar(150)              | Yes  |                                           |
+| comment                   | text                      | Yes  |                                           |
+| is\_hidden                | boolean                   | No   | default false (moderation)                |
+| seller\_reply             | text                      | Yes  |                                           |
+| seller\_replied\_at       | timestamptz               | Yes  |                                           |
+| created\_at / updated\_at | timestamptz               |      |                                           |
 
 ## 5.16 `questions`, `answers`, `answer_votes`
 
 **`questions`**
 
-| Column | Type | Null | Notes |
-| --- | --- | --- | --- |
-| id | UUID PK | No |  |
-| product\_id | UUID FK → products.id | No | Indexed |
-| seller\_id | UUID FK → sellers.id | No | Denormalized for seller inbox; indexed |
-| customer\_id | UUID FK → users.id | No |  |
-| body | text | No |  |
-| is\_hidden | boolean | No | default false |
-| first\_answered\_at | timestamptz | Yes | Drives response-time metric |
-| created\_at / updated\_at | timestamptz |  |  |
+| Column                    | Type                  | Null | Notes                                  |
+| ------------------------- | --------------------- | ---- | -------------------------------------- |
+| id                        | UUID PK               | No   |                                        |
+| product\_id               | UUID FK → products.id | No   | Indexed                                |
+| seller\_id                | UUID FK → sellers.id  | No   | Denormalized for seller inbox; indexed |
+| customer\_id              | UUID FK → users.id    | No   |                                        |
+| body                      | text                  | No   |                                        |
+| is\_hidden                | boolean               | No   | default false                          |
+| first\_answered\_at       | timestamptz           | Yes  | Drives response-time metric            |
+| created\_at / updated\_at | timestamptz           |      |                                        |
 
 **`answers`**
 
-| Column | Type | Null | Notes |
-| --- | --- | --- | --- |
-| id | UUID PK | No |  |
-| question\_id | UUID FK → questions.id ON DELETE CASCADE | No | Indexed |
-| author\_id | UUID FK → users.id | No | Normally the seller's user |
-| body | text | No |  |
-| helpful\_count | integer | No | default 0 |
-| is\_hidden | boolean | No | default false |
-| created\_at / updated\_at | timestamptz |  |  |
+| Column                    | Type                                     | Null | Notes                      |
+| ------------------------- | ---------------------------------------- | ---- | -------------------------- |
+| id                        | UUID PK                                  | No   |                            |
+| question\_id              | UUID FK → questions.id ON DELETE CASCADE | No   | Indexed                    |
+| author\_id                | UUID FK → users.id                       | No   | Normally the seller's user |
+| body                      | text                                     | No   |                            |
+| helpful\_count            | integer                                  | No   | default 0                  |
+| is\_hidden                | boolean                                  | No   | default false              |
+| created\_at / updated\_at | timestamptz                              |      |                            |
 
 **`answer_votes`:** `id`, `answer_id` FK, `user_id` FK, `created_at`; unique `(answer_id, user_id)`.
 
 ## 5.17 `notifications`
 
-| Column | Type | Null | Notes |
-| --- | --- | --- | --- |
-| id | UUID PK | No |  |
-| user\_id | UUID FK → users.id | No | Indexed |
-| type | varchar(50) | No | e.g. `order.confirmed`, `question.answered` |
-| title | varchar(150) | No |  |
-| body | text | Yes |  |
-| data | jsonb | Yes | Entity ids for deep links |
-| read\_at | timestamptz | Yes | Null = unread; partial index on unread |
-| created\_at | timestamptz | No |  |
+| Column      | Type               | Null | Notes                                       |
+| ----------- | ------------------ | ---- | ------------------------------------------- |
+| id          | UUID PK            | No   |                                             |
+| user\_id    | UUID FK → users.id | No   | Indexed                                     |
+| type        | varchar(50)        | No   | e.g. `order.confirmed`, `question.answered` |
+| title       | varchar(150)       | No   |                                             |
+| body        | text               | Yes  |                                             |
+| data        | jsonb              | Yes  | Entity ids for deep links                   |
+| read\_at    | timestamptz        | Yes  | Null = unread; partial index on unread      |
+| created\_at | timestamptz        | No   |                                             |
 
 ## 5.18 `audit_logs`
 
-| Column | Type | Null | Notes |
-| --- | --- | --- | --- |
-| id | UUID PK | No |  |
-| actor\_id | UUID FK → users.id | No | Indexed |
-| action | varchar(100) | No | e.g. `seller.approved`, `review.hidden` |
-| entity\_type | varchar(50) | No |  |
-| entity\_id | UUID | No |  |
-| metadata | jsonb | Yes |  |
-| created\_at | timestamptz | No | Indexed |
+| Column       | Type               | Null | Notes                                   |
+| ------------ | ------------------ | ---- | --------------------------------------- |
+| id           | UUID PK            | No   |                                         |
+| actor\_id    | UUID FK → users.id | No   | Indexed                                 |
+| action       | varchar(100)       | No   | e.g. `seller.approved`, `review.hidden` |
+| entity\_type | varchar(50)        | No   |                                         |
+| entity\_id   | UUID               | No   |                                         |
+| metadata     | jsonb              | Yes  |                                         |
+| created\_at  | timestamptz        | No   | Indexed                                 |
 
 ## 5.19 Entity Relationship Summary
 
@@ -1519,16 +1519,16 @@ For bulk or randomized data later (load tests, pagination tests), add `polyfacto
 
 **Scenarios the seed data supports:**
 
-| Scenario | Data used |
-| --- | --- |
-| Approved vs pending seller visibility | `TechNest CTG`, `Urban Threads` vs `Pending Mart` |
-| Draft products excluded from search | `Draft Denim Jacket` |
-| Out-of-stock and last-unit race tests | `POLO-NVY-L` (0 stock), `POLO-WHT-M` (1 stock) |
-| Multi-seller checkout split | Cart containing items from both approved sellers |
-| Verified-purchase review rules | Delivered order item with an existing review; pending order item that must be rejected |
-| Order state machine | Orders in `delivered`, `pending`, `cancelled` |
-| Q&A response-time metric | Answered vs unanswered question |
-| Reliability score minimum threshold | Sellers with fewer than 5 orders show `new seller` |
+| Scenario                              | Data used                                                                              |
+| ------------------------------------- | -------------------------------------------------------------------------------------- |
+| Approved vs pending seller visibility | `TechNest CTG`, `Urban Threads` vs `Pending Mart`                                      |
+| Draft products excluded from search   | `Draft Denim Jacket`                                                                   |
+| Out-of-stock and last-unit race tests | `POLO-NVY-L` (0 stock), `POLO-WHT-M` (1 stock)                                         |
+| Multi-seller checkout split           | Cart containing items from both approved sellers                                       |
+| Verified-purchase review rules        | Delivered order item with an existing review; pending order item that must be rejected |
+| Order state machine                   | Orders in `delivered`, `pending`, `cancelled`                                          |
+| Q&A response-time metric              | Answered vs unanswered question                                                        |
+| Reliability score minimum threshold   | Sellers with fewer than 5 orders show `new seller`                                     |
 
 ---
 
