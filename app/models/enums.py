@@ -1,15 +1,5 @@
 from enum import StrEnum
 
-from sqlalchemy import Enum
-
-
-def pg_enum(enum_cls: type[StrEnum]) -> Enum:
-    return Enum(
-        enum_cls,
-        name=enum_cls.__name__.lower(),
-        values_callable=lambda e: [member.value for member in e],
-    )
-
 
 class UserRole(StrEnum):
     customer = "CUSTOMER"

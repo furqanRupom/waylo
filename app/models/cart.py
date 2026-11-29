@@ -7,7 +7,6 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin, UUIDMixin
 from app.models.catalog import ProductVariant
-from app.models.user import User
 
 
 class Cart(UUIDMixin, TimestampMixin, Base):
@@ -15,7 +14,7 @@ class Cart(UUIDMixin, TimestampMixin, Base):
     __table_args__ = (UniqueConstraint("user_id", name="uq_carts_user"),)
 
     user_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("users.id", ondelete="CASCADE"), nullable=False, unique=True
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False
     )
     items: Mapped[list["CartItem"]] = relationship(
         back_populates="cart", lazy="selectin", cascade="all, delete-orphan"
@@ -31,12 +30,10 @@ class CartItem(UUIDMixin, TimestampMixin, Base):
     )
 
     cart_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("carts.id", ondelete="CASCADE"), nullable=False, index=True
+        ForeignKey("carts.id", ondelete="CASCADE"), nullable=False
     )
     variant_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("product_variants.id", ondelete="RESTRICT"),
-        nullable=False,
-        index=True,
+        ForeignKey("product_variants.id", ondelete="RESTRICT"), nullable=False
     )
     quantity: Mapped[int] = mapped_column(nullable=False)
     unit_price_at_add: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)

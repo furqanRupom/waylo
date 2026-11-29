@@ -14,10 +14,6 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin, UUIDMixin
-from app.models.catalog import Product
-from app.models.order import OrderItem
-from app.models.seller import Seller
-from app.models.user import User
 
 
 class Review(UUIDMixin, TimestampMixin, Base):
@@ -33,10 +29,10 @@ class Review(UUIDMixin, TimestampMixin, Base):
         ForeignKey("order_items.id", ondelete="CASCADE"), nullable=False
     )
     product_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("products.id", ondelete="RESTRICT"), nullable=False, index=True
+        ForeignKey("products.id", ondelete="RESTRICT"), nullable=False
     )
     customer_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("users.id", ondelete="RESTRICT"), nullable=False, index=True
+        ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
     )
     rating: Mapped[int] = mapped_column(nullable=False)
     title: Mapped[str | None] = mapped_column(String(150), nullable=True)
@@ -58,10 +54,10 @@ class Question(UUIDMixin, TimestampMixin, Base):
     )
 
     product_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("products.id", ondelete="RESTRICT"), nullable=False, index=True
+        ForeignKey("products.id", ondelete="RESTRICT"), nullable=False
     )
     seller_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("sellers.id", ondelete="RESTRICT"), nullable=False, index=True
+        ForeignKey("sellers.id", ondelete="RESTRICT"), nullable=False
     )
     customer_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("users.id", ondelete="RESTRICT"), nullable=False, index=True
@@ -86,10 +82,10 @@ class Answer(UUIDMixin, TimestampMixin, Base):
     )
 
     question_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("questions.id", ondelete="CASCADE"), nullable=False, index=True
+        ForeignKey("questions.id", ondelete="CASCADE"), nullable=False
     )
     author_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("users.id", ondelete="RESTRICT"), nullable=False, index=True
+        ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
     )
     body: Mapped[str] = mapped_column(Text, nullable=False)
     helpful_count: Mapped[int] = mapped_column(nullable=False, default=0)
@@ -110,7 +106,7 @@ class AnswerVote(UUIDMixin, Base):
     )
 
     answer_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("answers.id", ondelete="CASCADE"), nullable=False, index=True
+        ForeignKey("answers.id", ondelete="CASCADE"), nullable=False
     )
     user_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("users.id", ondelete="RESTRICT"), nullable=False, index=True

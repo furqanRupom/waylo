@@ -3,21 +3,11 @@ import uuid
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import (
-    ForeignKey,
-    Index,
-    Numeric,
-    String,
-    Text,
-    UniqueConstraint,
-)
+from sqlalchemy import Enum, ForeignKey, Index, Numeric, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, SoftDeleteMixin, TimestampMixin, UUIDMixin
-from app.models.catalog import Product
-from app.models.enums import SellerStatus, pg_enum
-from app.models.order import Order
-from app.models.user import User
+from app.models.enums import SellerStatus
 
 
 class Seller(UUIDMixin, TimestampMixin, SoftDeleteMixin, Base):
@@ -29,7 +19,7 @@ class Seller(UUIDMixin, TimestampMixin, SoftDeleteMixin, Base):
     )
 
     user_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("users.id", ondelete="CASCADE"), nullable=False, unique=True
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False
     )
     store_name: Mapped[str] = mapped_column(String(150), nullable=False)
     slug: Mapped[str] = mapped_column(String(160), nullable=False)
@@ -39,7 +29,7 @@ class Seller(UUIDMixin, TimestampMixin, SoftDeleteMixin, Base):
     pickup_address: Mapped[str] = mapped_column(Text, nullable=False)
 
     status: Mapped[SellerStatus] = mapped_column(
-        pg_enum(SellerStatus), nullable=False, default=SellerStatus.pending, index=True
+        Enum(SellerStatus), nullable=False, default=SellerStatus.pending, index=True
     )
     status_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
     approved_at: Mapped[datetime | None] = mapped_column(nullable=True)

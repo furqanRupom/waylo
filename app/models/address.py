@@ -4,11 +4,10 @@ import uuid
 from sqlalchemy import ForeignKey, Index, String, Text, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.db.base import Base, TimestampMixin, UUIDMixin
-from app.models.user import User
+from app.db.base import Base, SoftDeleteMixin, TimestampMixin, UUIDMixin
 
 
-class Address(UUIDMixin, TimestampMixin, Base):
+class Address(UUIDMixin, TimestampMixin, SoftDeleteMixin, Base):
     __tablename__ = "addresses"
     __table_args__ = (
         # one default address per user (partial unique index)

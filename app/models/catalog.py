@@ -5,6 +5,7 @@ from decimal import Decimal
 from sqlalchemy import (
     CheckConstraint,
     Computed,
+    Enum,
     ForeignKey,
     Index,
     Numeric,
@@ -17,10 +18,7 @@ from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, SoftDeleteMixin, TimestampMixin, UUIDMixin
-from app.models.engagement import Question
-from app.models.enums import ProductStatus, pg_enum
-from app.models.inventory import StockMovement
-from app.models.seller import Seller
+from app.models.enums import ProductStatus
 
 
 class Category(UUIDMixin, TimestampMixin, Base):
@@ -31,7 +29,7 @@ class Category(UUIDMixin, TimestampMixin, Base):
     )
 
     parent_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("categories.id", ondelete="SET NULL"), nullable=True, index=True
+        ForeignKey("categories.id", ondelete="SET NULL"), nullable=True
     )
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     slug: Mapped[str] = mapped_column(String(120), nullable=False)
@@ -66,17 +64,17 @@ class Product(UUIDMixin, TimestampMixin, SoftDeleteMixin, Base):
         UniqueConstraint("slug", name="uq_products_slug"),
     )
     seller_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("sellers.id", ondelete="CASCADE"), nullable=False, index=True
+        ForeignKey("sellers.id", ondelete="CASCADE"), nullable=False
     )
     category_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("categories.id", ondelete="RESTRICT"), nullable=False, index=True
+        ForeignKey("categories.id", ondelete="RESTRICT"), nullable=False
     )
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     slug: Mapped[str] = mapped_column(String(220), nullable=False)
     description: Mapped[str] = mapped_column(Text, nullable=False)
     brand: Mapped[str | None] = mapped_column(String(100), nullable=True)
     status: Mapped[ProductStatus] = mapped_column(
-        pg_enum(ProductStatus), nullable=False, default=ProductStatus.draft, index=True
+        Enum(ProductStatus), nullable=False, default=ProductStatus.draft
     )
     base_price: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     currency: Mapped[str] = mapped_column(String(3), nullable=False, default="BDT")
@@ -123,39 +121,53 @@ class Product(UUIDMixin, TimestampMixin, SoftDeleteMixin, Base):
 class ProductVariant(UUIDMixin, TimestampMixin, SoftDeleteMixin, Base):
     __tablename__ = "product_variants"
     __table_args__ = (
-        CheckConstraint("stock_quantity >= 0", name="ck_variant_stock_nonneg"),
-        CheckConstraint("price >= 0", name="ck_variant_price_nonneg"),
-        UniqueConstraint(
+        CheckConstraint(
+            "stock_quantity >= 0",
+            name="ck_variant_stock_nonneg",
+        ),
+        CheckConstraint(
+            "price >= 0",
+            name="ck_variant_price_nonneg",
+        ),
+        Index(
+            "uq_variant_sku",
             "product_id",
             "sku",
-            name="uq_variant_sku",
+            unique=True,
             postgresql_where=text("deleted_at IS NULL"),
         ),
     )
+
     product_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("products.id", ondelete="CASCADE"), nullable=False, index=True
+        ForeignKey("products.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )
     sku: Mapped[str] = mapped_column(String(64), nullable=False)
-    # JSONB for arbitrary option key/value pairs (size, color, etc.)
     option_values: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
     price: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     stock_quantity: Mapped[int] = mapped_column(nullable=False, default=0)
     low_stock_threshold: Mapped[int] = mapped_column(nullable=False, default=5)
     is_active: Mapped[bool] = mapped_column(nullable=False, default=True)
-    product: Mapped["Product"] = relationship(back_populates="variants", lazy="joined")
+
+    product: Mapped["Product"] = relationship(
+        back_populates="variants",
+        lazy="joined",
+    )
     stock_movements: Mapped[list["StockMovement"]] = relationship(
-        back_populates="variant", lazy="selectin", cascade="all, delete-orphan"
+        back_populates="variant",
+        lazy="selectin",
+        cascade="all, delete-orphan",
     )
 
 
 class ProductImage(UUIDMixin, Base):
     __tablename__ = "product_images"
     __table_args__ = (
-        Index("ix_product_images_product", "product_id"),
         UniqueConstraint("product_id", "sort_order", name="uq_product_image_order"),
     )
     product_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("products.id", ondelete="CASCADE"), nullable=False, index=True
+        ForeignKey("products.id", ondelete="CASCADE"), nullable=False
     )
     image_url: Mapped[str] = mapped_column(String(500), nullable=False)
     alt_text: Mapped[str | None] = mapped_column(String(200), nullable=True)

@@ -14,8 +14,6 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, UUIDMixin
-from app.models.order import Order
-from app.models.user import User
 
 
 class Checkout(UUIDMixin, Base):

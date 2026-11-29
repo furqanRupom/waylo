@@ -6,6 +6,7 @@ from decimal import Decimal
 from sqlalchemy import (
     JSON,
     CheckConstraint,
+    Enum,
     ForeignKey,
     Index,
     Numeric,
@@ -18,11 +19,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin, UUIDMixin
-from app.models.catalog import Product, ProductVariant
-from app.models.checkout import Checkout
-from app.models.enums import OrderStatus, PaymentMethod, PaymentStatus, pg_enum
-from app.models.seller import Seller
-from app.models.user import User
+from app.models.enums import OrderStatus, PaymentMethod, PaymentStatus
 
 
 class Order(UUIDMixin, TimestampMixin, Base):
@@ -48,20 +45,20 @@ class Order(UUIDMixin, TimestampMixin, Base):
         ForeignKey("checkouts.id", ondelete="CASCADE"), nullable=False, index=True
     )
     customer_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("users.id", ondelete="RESTRICT"), nullable=False, index=True
+        ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
     )
     seller_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("sellers.id", ondelete="RESTRICT"), nullable=False, index=True
+        ForeignKey("sellers.id", ondelete="RESTRICT"), nullable=False
     )
 
     status: Mapped[OrderStatus] = mapped_column(
-        pg_enum(OrderStatus), nullable=False, default=OrderStatus.pending, index=True
+        Enum(OrderStatus), nullable=False, default=OrderStatus.pending, index=True
     )
     payment_method: Mapped[PaymentMethod] = mapped_column(
-        pg_enum(PaymentMethod), nullable=False, default=PaymentMethod.cod
+        Enum(PaymentMethod), nullable=False, default=PaymentMethod.cod
     )
     payment_status: Mapped[PaymentStatus] = mapped_column(
-        pg_enum(PaymentStatus), nullable=False, default=PaymentStatus.pending
+        Enum(PaymentStatus), nullable=False, default=PaymentStatus.pending
     )
     subtotal: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     delivery_fee: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
@@ -121,7 +118,7 @@ class OrderStatusHistory(UUIDMixin, Base):
     __table_args__ = (Index("ix_order_status_history_order", "order_id"),)
 
     order_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("orders.id", ondelete="CASCADE"), nullable=False, index=True
+        ForeignKey("orders.id", ondelete="CASCADE"), nullable=False
     )
     from_status: Mapped[str | None] = mapped_column(String(20), nullable=True)
     to_status: Mapped[str] = mapped_column(String(20), nullable=False)

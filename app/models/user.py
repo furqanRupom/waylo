@@ -1,13 +1,8 @@
-from sqlalchemy import Index, String, UniqueConstraint, text
+from sqlalchemy import Enum, Index, String, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, SoftDeleteMixin, TimestampMixin, UUIDMixin
-from app.models.address import Address
-from app.models.cart import Cart
-from app.models.enums import UserRole, pg_enum
-from app.models.notification import Notification
-from app.models.order import Order
-from app.models.seller import Seller
+from app.models.enums import UserRole
 
 
 class User(UUIDMixin, TimestampMixin, SoftDeleteMixin, Base):
@@ -24,7 +19,7 @@ class User(UUIDMixin, TimestampMixin, SoftDeleteMixin, Base):
     full_name: Mapped[str] = mapped_column(String(150), nullable=False)
     avatar_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     role: Mapped[UserRole] = mapped_column(
-        pg_enum(UserRole), nullable=False, default=UserRole.customer, index=True
+        Enum(UserRole), nullable=False, default=UserRole.customer, index=True
     )
     is_active: Mapped[bool] = mapped_column(nullable=False, default=True)
     seller: Mapped["Seller | None"] = relationship(

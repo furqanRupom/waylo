@@ -6,7 +6,6 @@ from sqlalchemy import JSON, ForeignKey, Index, String, Text, func, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, UUIDMixin
-from app.models.user import User
 
 
 class Notification(UUIDMixin, Base):

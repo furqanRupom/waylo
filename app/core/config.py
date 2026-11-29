@@ -26,7 +26,7 @@ class Settings(BaseSettings):
     REFRESH_TOKEN_EXPIRE_SECONDS: int = 64800
 
     # DB
-    DATABASE_URL: str = "postgresql://diseuser:disepassword@localhost:5432/disedb"
+    DATABASE_URL: str = "postgresql://waylo_user:waylo_pass@localhost:5432/waylo_db"
 
     # REDIS
     REDIS_HOST: str = "localhost"
