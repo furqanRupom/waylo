@@ -33,7 +33,7 @@ class Settings(BaseSettings):
     REDIS_PORT: int = 6379
     REDIS_DB: int = 0
     REDIS_PASSWORD: str | None = None
-    REDIS_URL: str | None = "redis://localhost:6379/0"  # optional, useful with Doc
+    REDIS_URL: str = "redis://localhost:6379/0"  # optional, useful with Doc
 
     # Email
     MAIL_USERNAME: str = ""
