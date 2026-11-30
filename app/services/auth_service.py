@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.security import create_access_token, get_password_hash, verify_password
 from app.models.user import User
-from app.schemas.user import UserCreate, UserLogin
+from app.schemas.user import TokenPayload, UserCreate, UserLogin
 
 
 class AuthService:
@@ -83,7 +83,7 @@ class AuthService:
             )
         access_token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
         access_token = create_access_token(
-            data={"email": user.email, "user_id": user.id, "role": user.role.value},
+            data=TokenPayload(email=payload.email, id=user.id, role=user.role.value),
             expires_delta=access_token_expires,
         )
         return user, access_token

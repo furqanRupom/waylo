@@ -45,3 +45,9 @@ class UserLogin(BaseModel):
 class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"
+
+
+class TokenPayload(BaseModel):
+    id: uuid.UUID
+    email: str
+    role: str

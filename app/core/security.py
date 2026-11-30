@@ -7,6 +7,7 @@ from passlib.context import CryptContext
 
 from app.core.config import settings
 from app.models.user import UserRole
+from app.schemas.user import TokenPayload
 
 try:
     # Try bcrypt first with a simple test
@@ -40,9 +41,11 @@ def get_password_hash(password: str) -> str:
     return pwd_context.hash(password)
 
 
-def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -> str:
+def create_access_token(
+    data: TokenPayload, expires_delta: Optional[timedelta] = None
+) -> str:
     """Create JWT access token."""
-    to_encode = data.copy()
+    to_encode = data.model_dump(mode="json")
     if expires_delta:
         expire = datetime.now(timezone.utc) + expires_delta
     else:
