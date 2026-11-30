@@ -77,7 +77,9 @@ class Order(UUIDMixin, TimestampMixin, Base):
     # Relationships
     # ------------------------------------------------------------------ #
     checkout: Mapped["Checkout"] = relationship(back_populates="orders", lazy="joined")
-    customer: Mapped["User"] = relationship(lazy="joined")
+    customer: Mapped["User"] = relationship(
+        foreign_keys=[customer_id], back_populates="orders", lazy="joined"
+    )
     seller: Mapped["Seller"] = relationship(lazy="joined")
     items: Mapped[list["OrderItem"]] = relationship(
         back_populates="order", lazy="selectin", cascade="all, delete-orphan"

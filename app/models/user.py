@@ -34,5 +34,5 @@ class User(UUIDMixin, TimestampMixin, SoftDeleteMixin, Base):
     )
     carts: Mapped[list["Cart"]] = relationship(back_populates="user", lazy="selectin")
     orders: Mapped[list["Order"]] = relationship(
-        back_populates="customer", lazy="selectin"
+        back_populates="customer", foreign_keys="Order.customer_id", lazy="selectin"
     )
