@@ -7,8 +7,7 @@ from sqlalchemy.orm import Session
 from app.core.security import PermissionChecker, verify_token
 from app.db.database import get_db
 from app.models.user import User, UserRole
-
-# from app.services.auth_service import AuthService
+from app.services.auth_service import AuthService
 
 security = HTTPBearer()
 

@@ -1,8 +1,70 @@
-from fastapi import FastAPI
+import logging
+from contextlib import asynccontextmanager
 
-app = FastAPI()
+from fastapi import FastAPI, status
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.api.auth import router as auth_router
+from app.core.config import settings
+from app.core.middleware import AuthContextMiddleware
+
+logger = logging.getLogger(__name__)
+
+API_V1_PREFIX = "/api/v1"
 
 
-@app.get("/")
-async def root():
-    return {"status_code": 200, "message": "Waylo is running successfully"}
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    logger.info("Starting Waylo API...")
+
+    yield
+
+    logger.info("Shutting down Waylo API...")
+
+
+app = FastAPI(
+    title="Waylo API",
+    description="Backend API for the Waylo retail marketplace.",
+    version="1.0.0",
+    docs_url="/docs",
+    redoc_url="/redoc",
+    openapi_url="/openapi.json",
+    lifespan=lifespan,
+    debug=settings.DEBUG,
+)
+
+# Middleware
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[settings.FRONTEND_HOST],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.add_middleware(AuthContextMiddleware)
+
+# API Routers
+app.include_router(auth_router, prefix=API_V1_PREFIX)
+
+
+# Health Check
+@app.get(
+    "/",
+    tags=["Health"],
+    summary="Health Check",
+    description="Check whether the Waylo API is running.",
+    status_code=status.HTTP_200_OK,
+)
+async def health_check():
+    return {
+        "success": True,
+        "statusCode": status.HTTP_200_OK,
+        "message": "Waylo API is running successfully.",
+        "version": app.version,
+        "documentation": {
+            "swagger": app.docs_url,
+            "redoc": app.redoc_url,
+            "openapi": app.openapi_url,
+        },
+    }
