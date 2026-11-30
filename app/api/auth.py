@@ -35,4 +35,9 @@ async def login_user(
     db: Annotated[Session, Depends(get_db)],
 ):
     service = AuthService(db)
-    return service.login(payload)
+    user, access_token = service.login(payload)
+
+    return Token(
+        access_token=access_token,
+        token_type="bearer",
+    )
