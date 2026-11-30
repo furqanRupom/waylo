@@ -6,7 +6,7 @@ from starlette import status
 
 from app.db.database import get_db
 from app.models.user import User
-from app.schemas.user import Token, UserCreate, UserLogin
+from app.schemas.user import Token, UserCreate, UserLogin, UserRead
 from app.services.auth_service import AuthService
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -14,7 +14,7 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 @router.post(
     "/register",
-    response_model=User,
+    response_model=UserRead,
     status_code=status.HTTP_201_CREATED,
 )
 async def register_user(

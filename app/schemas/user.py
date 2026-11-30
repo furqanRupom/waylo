@@ -1,4 +1,17 @@
+import uuid
+
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
+
+
+class UserRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    full_name: str
+    email: EmailStr
+    phone: str | None = None
+    avatar_url: str | None = None
+    is_active: bool = True
 
 
 class UserCreate(BaseModel):
