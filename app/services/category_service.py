@@ -14,8 +14,8 @@ class CategoryService:
         self.db = db
 
     def _get_category_or_404(self, category_id: uuid.UUID) -> Category:
-        statement = select(Category).where(Category.id == category_id)
-        result = self.db.execute(statement)
+        query = select(Category).where(Category.id == category_id)
+        result = self.db.execute(query)
         category = result.scalar_one_or_none()
 
         if category is None:
@@ -66,12 +66,12 @@ class CategoryService:
         return category
 
     def get_categories(self) -> list[Category]:
-        statement = select(Category).order_by(
+        query = select(Category).order_by(
             Category.sort_order.asc(),
             Category.name.asc(),
         )
 
-        result = self.db.execute(statement)
+        result = self.db.execute(query)
 
         return list(result.scalars().all())
 
