@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from starlette import status
 
-from app.core.dependencics import require_admin, require_admin_or_user
+from app.core.dependencies import require_admin, require_admin_or_user
 from app.db.database import get_db
 from app.models.user import User
 from app.schemas.product import ProductCreate, ProductRead, ProductUpdate

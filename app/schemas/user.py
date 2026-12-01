@@ -51,3 +51,9 @@ class TokenPayload(BaseModel):
     user_id: uuid.UUID
     email: str
     role: str
+
+
+class UserUpdate(BaseModel):
+    full_name: str | None = Field(default=None, min_length=1, max_length=150)
+    phone: str | None = Field(default=None, max_length=20)
+    avatar_url: str | None = Field(default=None, max_length=500)
