@@ -5,6 +5,8 @@ from fastapi import FastAPI, status
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.auth import router as auth_router
+from app.api.category import router as category_router
+from app.api.product import router as product_router
 from app.core.config import settings
 from app.core.middleware import AuthContextMiddleware
 
@@ -45,6 +47,8 @@ app.add_middleware(AuthContextMiddleware)
 
 # API Routers
 app.include_router(auth_router, prefix=API_V1_PREFIX)
+app.include_router(category_router, prefix=API_V1_PREFIX)
+app.include_router(product_router, prefix=API_V1_PREFIX)
 
 
 # Health Check
