@@ -5,7 +5,6 @@ from sqlalchemy.orm import Session
 from starlette import status
 
 from app.db.database import get_db
-from app.models.user import User
 from app.schemas.user import Token, UserCreate, UserLogin, UserRead
 from app.services.auth_service import AuthService
 

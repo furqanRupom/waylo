@@ -1,0 +1,124 @@
+import uuid
+
+from fastapi import HTTPException
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.models.catalog import Category
+from app.schemas.category import CategoryCreate, CategoryUpdate
+
+
+class CategoryService:
+    def __init__(self, db: Session):
+        self.db = db
+
+    def _get_category_or_404(self, category_id: uuid.UUID) -> Category:
+        statement = select(Category).where(Category.id == category_id)
+        result = self.db.execute(statement)
+        category = result.scalar_one_or_none()
+
+        if category is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Category not found",
+            )
+
+        return category
+
+    def _validate_parent(
+        self,
+        parent_id: uuid.UUID | None,
+        category_id: uuid.UUID | None = None,
+    ) -> None:
+        if parent_id is None:
+            return
+
+        current_id = parent_id
+
+        while current_id is not None:
+            if current_id == category_id:
+                raise HTTPException(
+                    status_code=400,
+                    detail="A category cannot be its own parent or descendant",
+                )
+
+            parent = self._get_category_or_404(current_id)
+            current_id = parent.parent_id
+
+    def create_category(self, payload: CategoryCreate) -> Category:
+        self._validate_parent(payload.parent_id)
+
+        category = Category(**payload.model_dump())
+
+        try:
+            self.db.add(category)
+            self.db.commit()
+            self.db.refresh(category)
+
+        except IntegrityError:
+            self.db.rollback()
+            raise HTTPException(
+                status_code=409,
+                detail="Category slug already exists or violates a database constraint",
+            )
+
+        return category
+
+    def get_categories(self) -> list[Category]:
+        statement = select(Category).order_by(
+            Category.sort_order.asc(),
+            Category.name.asc(),
+        )
+
+        result = self.db.execute(statement)
+
+        return list(result.scalars().all())
+
+    def get_category(self, category_id: uuid.UUID) -> Category:
+        return self._get_category_or_404(category_id)
+
+    def update_category(
+        self,
+        category_id: uuid.UUID,
+        payload: CategoryUpdate,
+    ) -> Category:
+        category = self._get_category_or_404(category_id)
+
+        update_data = payload.model_dump(exclude_unset=True)
+
+        if "parent_id" in update_data:
+            self._validate_parent(
+                parent_id=update_data["parent_id"],
+                category_id=category.id,
+            )
+
+        for field, value in update_data.items():
+            setattr(category, field, value)
+
+        try:
+            self.db.commit()
+            self.db.refresh(category)
+
+        except IntegrityError:
+            self.db.rollback()
+            raise HTTPException(
+                status_code=409,
+                detail="Category slug already exists or violates a database constraint",
+            )
+
+        return category
+
+    def delete_category(self, category_id: uuid.UUID) -> None:
+        category = self._get_category_or_404(category_id)
+
+        try:
+            self.db.delete(category)
+            self.db.commit()
+
+        except IntegrityError:
+            self.db.rollback()
+            raise HTTPException(
+                status_code=409,
+                detail="Cannot delete this category because it is referenced by other records",
+            )
