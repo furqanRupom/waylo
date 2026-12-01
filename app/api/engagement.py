@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from starlette import status
 
-from app.core.dependencies import get_current_user, require_approved_seller
+from app.core.dependencies import get_current_user, require_seller
 from app.db.database import get_db
 from app.models.seller import Seller
 from app.models.user import User
@@ -51,7 +51,7 @@ def reply_review(
     review_id: UUID,
     payload: ReviewReplyRequest,
     db: Annotated[Session, Depends(get_db)],
-    seller: Annotated[Seller, Depends(require_approved_seller)],
+    seller: Annotated[Seller, Depends(require_seller)],
 ):
     service = EngagementService(db)
     return service.reply_review(seller.id, review_id, payload.reply)
