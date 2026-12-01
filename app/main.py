@@ -14,6 +14,7 @@ from app.api.notification import router as notification_router
 from app.api.order import router as order_router
 from app.api.product import router as product_router
 from app.api.seller import router as seller_router
+from app.api.user import router as user_router
 from app.core.config import settings
 from app.core.middleware import AuthContextMiddleware
 
@@ -54,6 +55,7 @@ app.add_middleware(AuthContextMiddleware)
 
 # API Routers
 app.include_router(auth_router, prefix=API_V1_PREFIX)
+app.include_router(user_router, prefix=API_V1_PREFIX)
 app.include_router(category_router, prefix=API_V1_PREFIX)
 app.include_router(product_router, prefix=API_V1_PREFIX)
 app.include_router(address_router, prefix=API_V1_PREFIX)
