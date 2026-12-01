@@ -12,6 +12,7 @@ dependencies = [
     "cloudinary>=1.47.0",
     "email-validator>=2.4.0",
     "faker>=40.63.0",
+    "fastapi-mail>=1.6.8",
     "fastapi[standard]>=0.165.0",
     "joserfc>=1.8.0",
     "opencv-python-headless>=5.1.0.95",
