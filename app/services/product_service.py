@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timezone
 
-from fastapi import HTTPException
+from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -38,7 +38,9 @@ class ProductService:
         product = self.db.execute(query).scalar_one_or_none()
 
         if product is None:
-            raise HTTPException(status_code=404, detail="Product not found")
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="Product not found"
+            )
 
         return product
 
@@ -59,7 +61,9 @@ class ProductService:
             )
         variant = self.db.execute(query).scalar_one_or_none()
         if variant is None:
-            raise HTTPException(status_code=404, detail="Variant not found")
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="Variant not found"
+            )
         return variant
 
     def _validate_category(self, category_id: uuid.UUID) -> None:
@@ -73,7 +77,7 @@ class ProductService:
 
         if category is None:
             raise HTTPException(
-                status_code=404,
+                status_code=status.HTTP_404_NOT_FOUND,
                 detail="Category not found or inactive",
             )
 
@@ -97,7 +101,7 @@ class ProductService:
         except IntegrityError:
             self.db.rollback()
             raise HTTPException(
-                status_code=409,
+                status_code=status.HTTP_409_CONFLICT,
                 detail="Product slug already exists or violates a database constraint",
             )
 
@@ -157,7 +161,7 @@ class ProductService:
         except IntegrityError:
             self.db.rollback()
             raise HTTPException(
-                status_code=409,
+                status_code=status.HTTP_409_CONFLICT,
                 detail="Product slug already exists or violates a database constraint",
             )
 
@@ -233,7 +237,8 @@ class ProductService:
         except IntegrityError:
             self.db.rollback()
             raise HTTPException(
-                status_code=409, detail="SKU already exists for this product"
+                status_code=status.HTTP_409_CONFLICT,
+                detail="SKU already exists for this product",
             )
         return variant
 
@@ -276,7 +281,9 @@ class ProductService:
         payload: StockAdjustRequest,
     ) -> ProductVariant:
         if payload.delta == 0:
-            raise HTTPException(status_code=400, detail="Delta cannot be zero")
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail="Delta cannot be zero"
+            )
         variant = self.db.execute(
             select(ProductVariant)
             .join(Product)
@@ -289,7 +296,9 @@ class ProductService:
             .with_for_update()
         ).scalar_one_or_none()
         if variant is None:
-            raise HTTPException(status_code=404, detail="Variant not found")
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="Variant not found"
+            )
         new_qty = variant.stock_quantity + payload.delta
         if new_qty < 0:
             raise HTTPException(
@@ -332,7 +341,8 @@ class ProductService:
         except IntegrityError:
             self.db.rollback()
             raise HTTPException(
-                status_code=409, detail="Sort order already exists for this product"
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Sort order already exists for this product",
             )
         return image
 
@@ -346,6 +356,8 @@ class ProductService:
             )
         ).scalar_one_or_none()
         if image is None:
-            raise HTTPException(status_code=404, detail="Image not found")
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="Image not found"
+            )
         self.db.delete(image)
         self.db.commit()

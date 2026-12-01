@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from uuid import UUID
 
-from fastapi import HTTPException
+from fastapi import HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -28,9 +28,10 @@ class EngagementService:
                 Order.status == OrderStatus.delivered,
             )
         ).scalar_one_or_none()
+
         if order_item is None:
             raise HTTPException(
-                status_code=400,
+                status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Review allowed only for your delivered order items",
             )
 
@@ -42,18 +43,24 @@ class EngagementService:
             title=payload.title,
             comment=payload.comment,
         )
+
         try:
             self.db.add(review)
             self.db.flush()
         except IntegrityError:
             self.db.rollback()
-            raise HTTPException(status_code=409, detail="Order item already reviewed")
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Order item already reviewed",
+            )
 
         avg_rating, count = self.db.execute(
             select(func.avg(Review.rating), func.count(Review.id)).where(
-                Review.product_id == order_item.product_id, Review.is_hidden.is_(False)
+                Review.product_id == order_item.product_id,
+                Review.is_hidden.is_(False),
             )
         ).one()
+
         product = order_item.product
         product.rating_count = int(count)
         product.rating_avg = Decimal(str(round(float(avg_rating or 0), 2)))
@@ -63,23 +70,35 @@ class EngagementService:
         return review
 
     def list_product_reviews(self, product_id: UUID) -> list[Review]:
-        stmt = (
+        query = (
             select(Review)
-            .where(Review.product_id == product_id, Review.is_hidden.is_(False))
+            .where(
+                Review.product_id == product_id,
+                Review.is_hidden.is_(False),
+            )
             .order_by(Review.created_at.desc())
         )
-        return list(self.db.execute(stmt).scalars().all())
+        return list(self.db.execute(query).scalars().all())
 
     def reply_review(self, seller_id: UUID, review_id: UUID, reply: str) -> Review:
         review = self.db.execute(
             select(Review)
             .join(Product)
-            .where(Review.id == review_id, Product.seller_id == seller_id)
+            .where(
+                Review.id == review_id,
+                Product.seller_id == seller_id,
+            )
         ).scalar_one_or_none()
+
         if review is None:
-            raise HTTPException(status_code=404, detail="Review not found")
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Review not found",
+            )
+
         review.seller_reply = reply
         review.seller_replied_at = datetime.now(timezone.utc)
+
         self.db.commit()
         self.db.refresh(review)
         return review
@@ -94,8 +113,12 @@ class EngagementService:
                 Product.deleted_at.is_(None),
             )
         ).scalar_one_or_none()
+
         if product is None:
-            raise HTTPException(status_code=404, detail="Product not found")
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Product not found",
+            )
 
         question = Question(
             product_id=product.id,
@@ -103,6 +126,7 @@ class EngagementService:
             customer_id=customer_id,
             body=payload.body,
         )
+
         self.db.add(question)
         self.db.commit()
         self.db.refresh(question)
@@ -111,7 +135,10 @@ class EngagementService:
     def list_questions(self, product_id: UUID) -> list[Question]:
         stmt = (
             select(Question)
-            .where(Question.product_id == product_id, Question.is_hidden.is_(False))
+            .where(
+                Question.product_id == product_id,
+                Question.is_hidden.is_(False),
+            )
             .order_by(Question.created_at.desc())
         )
         return list(self.db.execute(stmt).scalars().all())
@@ -121,15 +148,26 @@ class EngagementService:
     ) -> Answer:
         question = self.db.execute(
             select(Question).where(
-                Question.id == question_id, Question.is_hidden.is_(False)
+                Question.id == question_id,
+                Question.is_hidden.is_(False),
             )
         ).scalar_one_or_none()
-        if question is None:
-            raise HTTPException(status_code=404, detail="Question not found")
 
-        answer = Answer(question_id=question.id, author_id=author_id, body=payload.body)
+        if question is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Question not found",
+            )
+
+        answer = Answer(
+            question_id=question.id,
+            author_id=author_id,
+            body=payload.body,
+        )
+
         if question.first_answered_at is None:
             question.first_answered_at = datetime.now(timezone.utc)
+
         self.db.add(answer)
         self.db.commit()
         self.db.refresh(answer)
@@ -137,16 +175,25 @@ class EngagementService:
 
     def toggle_answer_vote(self, user_id: UUID, answer_id: UUID) -> Answer:
         answer = self.db.execute(
-            select(Answer).where(Answer.id == answer_id, Answer.is_hidden.is_(False))
+            select(Answer).where(
+                Answer.id == answer_id,
+                Answer.is_hidden.is_(False),
+            )
         ).scalar_one_or_none()
+
         if answer is None:
-            raise HTTPException(status_code=404, detail="Answer not found")
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Answer not found",
+            )
 
         vote = self.db.execute(
             select(AnswerVote).where(
-                AnswerVote.answer_id == answer_id, AnswerVote.user_id == user_id
+                AnswerVote.answer_id == answer_id,
+                AnswerVote.user_id == user_id,
             )
         ).scalar_one_or_none()
+
         if vote:
             self.db.delete(vote)
             answer.helpful_count = max(0, answer.helpful_count - 1)

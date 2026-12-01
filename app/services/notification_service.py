@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from uuid import UUID
 
-from fastapi import HTTPException
+from fastapi import HTTPException, status
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
@@ -15,11 +15,11 @@ class NotificationService:
     def list_notifications(
         self, user_id: UUID, unread_only: bool = False
     ) -> list[Notification]:
-        stmt = select(Notification).where(Notification.user_id == user_id)
+        query = select(Notification).where(Notification.user_id == user_id)
         if unread_only:
-            stmt = stmt.where(Notification.read_at.is_(None))
+            query = query.where(Notification.read_at.is_(None))
         return list(
-            self.db.execute(stmt.order_by(Notification.created_at.desc()))
+            self.db.execute(query.order_by(Notification.created_at.desc()))
             .scalars()
             .all()
         )
@@ -31,7 +31,9 @@ class NotificationService:
             )
         ).scalar_one_or_none()
         if notif is None:
-            raise HTTPException(status_code=404, detail="Notification not found")
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="Notification not found"
+            )
         if notif.read_at is None:
             notif.read_at = datetime.now(timezone.utc)
             self.db.commit()
