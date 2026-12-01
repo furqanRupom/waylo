@@ -8,6 +8,7 @@ from app.core.security import PermissionChecker, verify_token
 from app.db.database import get_db
 from app.models.user import User, UserRole
 from app.services.auth_service import AuthService
+from app.services.seller_service import SellerService
 
 security = HTTPBearer()
 
@@ -90,6 +91,14 @@ def require_roles(roles: list[UserRole]):
         return current_user
 
     return dep
+
+
+def require_seller(
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+):
+    service = SellerService(db)
+    return service.check_seller(current_user.id)
 
 
 require_admin = require_roles([UserRole.admin])

@@ -5,8 +5,9 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from starlette import status
 
-from app.core.dependencies import require_admin, require_admin_or_user
+from app.core.dependencies import require_admin, require_admin_or_user, require_seller
 from app.db.database import get_db
+from app.models.seller import Seller
 from app.models.user import User
 from app.schemas.product import ProductCreate, ProductRead, ProductUpdate
 from app.services.product_service import ProductService
@@ -23,9 +24,10 @@ def create_product(
     payload: ProductCreate,
     db: Annotated[Session, Depends(get_db)],
     user: Annotated[User, Depends(require_admin)],
+    seller: Annotated[Seller, Depends(require_seller)],
 ):
     service = ProductService(db)
-    return service.create_product(payload, user.seller_id)
+    return service.create_product(payload, seller.id)
 
 
 @router.get(
