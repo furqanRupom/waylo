@@ -48,6 +48,6 @@ class Token(BaseModel):
 
 
 class TokenPayload(BaseModel):
-    id: uuid.UUID
+    user_id: uuid.UUID
     email: str
     role: str

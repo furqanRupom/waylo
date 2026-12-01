@@ -83,7 +83,9 @@ class AuthService:
             )
         access_token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
         access_token = create_access_token(
-            data=TokenPayload(email=payload.email, id=user.id, role=user.role.value),
+            data=TokenPayload(
+                email=payload.email, user_id=user.id, role=user.role.value
+            ),
             expires_delta=access_token_expires,
         )
         return user, access_token
