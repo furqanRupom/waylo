@@ -5,9 +5,13 @@ from fastapi import FastAPI, status
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.address import router as address_router
+from app.api.audit import router as audit_router
 from app.api.auth import router as auth_router
 from app.api.cart_checkout import router as cart_checkout_router
 from app.api.category import router as category_router
+from app.api.engagement import router as engagement_router
+from app.api.notification import router as notification_router
+from app.api.order import router as order_router
 from app.api.product import router as product_router
 from app.api.seller import router as seller_router
 from app.core.config import settings
@@ -55,6 +59,10 @@ app.include_router(product_router, prefix=API_V1_PREFIX)
 app.include_router(address_router, prefix=API_V1_PREFIX)
 app.include_router(seller_router, prefix=API_V1_PREFIX)
 app.include_router(cart_checkout_router, prefix=API_V1_PREFIX)
+app.include_router(order_router, prefix=API_V1_PREFIX)
+app.include_router(audit_router, prefix=API_V1_PREFIX)
+app.include_router(notification_router, prefix=API_V1_PREFIX)
+app.include_router(engagement_router, prefix=API_V1_PREFIX)
 
 
 # Health Check
