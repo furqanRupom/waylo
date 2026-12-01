@@ -51,7 +51,10 @@ def update_my_seller(
 def admin_list_sellers(
     db: Annotated[Session, Depends(get_db)],
     admin: Annotated[User, Depends(require_admin)],
-    status_filter: Annotated[SellerStatus, Query(default=None, alias="status")],
+    status_filter: Annotated[
+        SellerStatus | None,
+        Query(alias="status"),
+    ] = None,
 ):
     service = SellerService(db)
     return service.list_sellers(status_filter)
