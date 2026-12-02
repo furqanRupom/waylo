@@ -26,7 +26,14 @@ Backend API for **Waylo**, a multi-vendor retail and Cash-on-Delivery (COD) e-co
 
 ## Getting Started
 
-### 1. Environment Variables
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/furqanRupom/waylo.git
+cd waylo
+```
+
+### 2. Environment Variables
 
 Copy `.env.example` to `.env` and update the values for your local environment:
 
@@ -34,19 +41,19 @@ Copy `.env.example` to `.env` and update the values for your local environment:
 cp .env.example .env
 ```
 
-### 2. Install Dependencies
+### 3. Install Dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### 3. Run Database Migrations
+### 4. Run Database Migrations
 
 ```bash
 alembic upgrade head
 ```
 
-### 4. Seed Demo Data
+### 5. Seed Demo Data
 
 Populate the database with categories, customers, sellers, products, variants, and initial stock:
 
@@ -54,7 +61,7 @@ Populate the database with categories, customers, sellers, products, variants, a
 python -m app.db.seed
 ```
 
-### 5. Start the Server
+### 6. Start the Server
 
 ```bash
 uvicorn app.main:app --reload
