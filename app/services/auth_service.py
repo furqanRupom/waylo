@@ -5,7 +5,7 @@ import uuid
 from datetime import timedelta
 from typing import Optional
 
-from fastapi import HTTPException, status
+from fastapi import BackgroundTasks, HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -144,7 +144,12 @@ class AuthService:
         redis_client.set(attempts_key, "0", ex=OTP_TTL_SECONDS)
         redis_client.set(cooldown_key, "1", ex=OTP_COOLDOWN_SECONDS)
 
-        background_tasks.add_task(send_otp_email, normalized_email, otp)
+        background_tasks.add_task(
+            send_otp_email,
+            user.full_name,
+            normalized_email,
+            otp,
+        )
         return generic_response
 
     def reset_password(self, payload: ResetPasswordRequest) -> MessageResponse:

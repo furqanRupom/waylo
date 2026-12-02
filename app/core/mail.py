@@ -12,8 +12,6 @@ from pydantic import SecretStr
 
 from app.core.config import settings
 
-TEMPLATE_DIR = Path(__file__).resolve().parent.parent / "templates" / "email"
-
 mail_conf = ConnectionConfig(
     MAIL_USERNAME=settings.MAIL_USERNAME,
     MAIL_PASSWORD=SecretStr(settings.MAIL_PASSWORD),
@@ -24,13 +22,14 @@ mail_conf = ConnectionConfig(
     MAIL_SSL_TLS=settings.MAIL_SSL_TLS,
     USE_CREDENTIALS=True,
     VALIDATE_CERTS=True,
-    TEMPLATE_FOLDER=TEMPLATE_DIR,
+    TEMPLATE_FOLDER=Path(__file__).parent.parent / "templates",
 )
 
 fast_mail = FastMail(mail_conf)
 
 
 async def send_otp_email(name: str, email: str, otp: str) -> None:
+
     message = MessageSchema(
         subject="Waylo Password Reset OTP",
         recipients=[NameEmail(name=name, email=email)],
